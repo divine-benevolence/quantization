@@ -51,7 +51,7 @@
       { k: 'shift', t: 'range', l: 'deployment shift (× calibration magnitude)', min: 0.25, max: 4, step: 0.05, v: 1 },
       { k: 'N', t: 'range', l: 'output features N (for cost)', min: 64, max: 16384, step: 64, v: 4096 }
     ],
-    tries: [{ t: 'Wide token spread at INT8: quiet tokens lose ~20 dB under one static scale', s: { spread: 1.4, bits: '8' } }, { t: 'Inputs 3× larger than calibration: static clips, dynamic adapts', s: { shift: 3 } }, { t: 'Inputs 4× smaller: static wastes bits', s: { shift: 0.25 } }],
+    tries: [{ t: 'Wide token spread at INT8: the quietest tokens lose almost everything under one static scale', s: { spread: 1.4, bits: '8' } }, { t: 'Inputs 3× larger than calibration: static clips, dynamic adapts', s: { shift: 3 } }, { t: 'Inputs 4× smaller: static wastes bits', s: { shift: 0.25 } }],
     render: function (s, ctx) {
       var T = 64, C = 256, bits = +s.bits, r = QC.rng(s.seed), sc = [], X = [], i, j;
       for (i = 0; i < T; i++) sc.push(Math.exp(s.spread * QC.randn(r)));
