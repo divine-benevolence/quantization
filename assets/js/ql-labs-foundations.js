@@ -43,7 +43,7 @@
     title: 'Quantize a picture',
     seed: true,
     controls: [
-      { k: 'bits', t: 'range', l: 'bits per colour channel', min: 1, max: 8, v: 3, f: BITS },
+      { k: 'bits', t: 'range', l: 'bits per channel', min: 1, max: 8, v: 3, f: BITS },
       { k: 'mode', t: 'seg', l: 'grid', o: [['uniform', 'uniform'], ['palette', 'learned palette']], v: 'uniform' },
       { k: 'dither', t: 'select', l: 'dither', o: [['none', 'none — plain rounding'], ['ordered', 'ordered (Bayer 4×4)'], ['noise', 'random noise'], ['fs', 'error diffusion (Floyd–Steinberg)']], v: 'none' },
       { k: 'show', t: 'seg', l: 'show', o: [['q', 'quantized'], ['split', 'split'], ['err', 'error ×8']], v: 'q' },
