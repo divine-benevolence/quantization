@@ -46,7 +46,7 @@
 - { name: kvquant,     ch: 31_kv_cache_quantization,           kind: "KV cache",     title: "Keys per-channel, values per-token",      desc: "2/4/8-bit KV with outlier key channels and a full-precision recent window." }
 - { name: qlora,       ch: 32_quantized_finetuning,            kind: "Fine-tuning",  title: "The merge trap",                          desc: "How much of a LoRA adapter survives merging and re-quantizing to NF4." }
 - { name: moecal,      ch: 33_moe_ssm_multimodal,              kind: "MoE",          title: "MoE calibration coverage",                desc: "Calibration tokens per expert under skewed routing, against Hessian rank." }
-- { name: convgemm,    ch: 34_cross_pollination,               kind: "Transfer",     title: "A convolution is a GEMM",                 desc: "im2col, the input dimension GPTQ groups along, and why depthwise convs break it." }
+- { name: convgemm,    ch: 34_cross_pollination,               kind: "Transfer",     title: "A convolution is a GEMM",                 desc: "im2col, the input dimension GPTQ groups along, and why depthwise convs leave nothing to group." }
 - { name: gguf,        ch: 35_gguf_part1,                      kind: "GGUF",         title: "Inside a GGUF block, byte by byte",       desc: "Real block bytes for Q4_0…Q6_K, MXFP4 and NVFP4, with a hex dump and nibble locator." }
 - { name: ggufmix,     ch: 36_gguf_part2,                      kind: "GGUF",         title: "What _S, _M and _L change",               desc: "Per-tensor type maps reproduced from llama-quant.cpp, with average bits." }
 - { name: packing,     ch: 37_other_formats,                   kind: "Formats",      title: "Packing INT4 into int32",                 desc: "GPTQ's sequential and AWQ's interleaved nibble orders." }

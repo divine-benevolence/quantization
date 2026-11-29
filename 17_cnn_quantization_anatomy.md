@@ -172,7 +172,7 @@ m = convert_pt2e(m)
 
 - **Architecture for quantization.** EfficientNet-Lite, RegNet and the MobileNet "Lite" variants show that removing SE blocks, swapping Swish for ReLU6 and avoiding depthwise extremes can make PTQ just work. Hardware-aware NAS now includes quantization error in its search objective.
 - **INT4 and mixed precision at the edge.** NPUs increasingly support INT4 weights (and some INT4 activations), making per-layer allocation (Chapter 14) and reconstruction (Chapter 11) the standard tools.
-- **Borrowing from LLMs.** GPTQ-style reconstruction on unfolded convolutions works for ordinary convs and fails on depthwise ones ([Chapter 34](./34_cross_pollination.md)).
+- **Borrowing from LLMs.** GPTQ-style reconstruction works on convolutions unfolded into GEMMs — even on depthwise layers, whose per-channel Hessian is only 9 × 9 — but group quantization has nothing to group in a depthwise filter, and few CNN runtimes execute grouped INT4 convolutions ([Chapter 34](./34_cross_pollination.md)).
 
 <div class="callout frontier"><span class="ct">Open question</span>Depthwise convolutions are cheap in FLOPs but expensive in quantization error and memory bandwidth on many NPUs. Whether efficient-architecture design should drop them in favour of dense or grouped convolutions that quantize cleanly — trading FLOPs for INT4-friendliness — is being argued case by case.</div>
 
