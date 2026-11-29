@@ -459,8 +459,8 @@ mjx-container { color: var(--ink); }
 .tl::before { content: ""; position: absolute; left: -1.88rem; top: .35rem; width: .8rem; height: .8rem; border-radius: 3px; background: var(--surface); border: 2px solid var(--c, var(--acc)); }
 .tl b { color: var(--ink); } .tl .y { display: inline-block; min-width: 3.2rem; font-family: var(--f-mono); font-size: .72rem; color: var(--c, var(--acc)); }
 /* layer stack */
-.stack { display: flex; flex-direction: column; gap: 3px; margin: 1.4rem 0; font-family: var(--f-ui); }
-.stack > div { --c: var(--ink-3); display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .8rem; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--rule)); background: color-mix(in oklab, var(--c) 8%, var(--surface)); font-size: .82rem; color: var(--ink); }
+.stack { --c: var(--ink-3); display: flex; flex-direction: column; gap: 3px; margin: 1.4rem 0; font-family: var(--f-ui); }
+.stack > div { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .8rem; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--c) 40%, var(--rule)); background: color-mix(in oklab, var(--c) 8%, var(--surface)); font-size: .82rem; color: var(--ink); }
 .stack > div span { color: var(--ink-3); font-family: var(--f-mono); font-size: .72rem; }
 /* bit fields */
 .bitfield { display: flex; flex-wrap: wrap; gap: 3px; margin: 1.2rem 0 .3rem; font-family: var(--f-ui); }
