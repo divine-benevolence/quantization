@@ -161,8 +161,8 @@
     switch (method) {
       case 'minmax': return absmax(xs);
       case 'pct': return percentileAbs(xs, opt.p || 99.99);
-      case 'mse': { var mx = absmax(xs), best = Infinity, bc = mx; for (var i = 1; i <= 200; i++) { var c = mx * i / 200, e = mseSym(xs, c, bits); if (e < best) { best = e; bc = c; } } return bc; }
-      case 'cos': { var mx2 = absmax(xs), b2 = -Infinity, c2 = mx2; for (var k = 1; k <= 200; k++) { var cc = mx2 * k / 200, v = cosine(xs, qSymArr(xs, cc, bits)); if (v > b2) { b2 = v; c2 = cc; } } return c2; }
+      case 'mse': { var mx = absmax(xs), best = Infinity, bc = mx, NG = opt.grid || 120; for (var i = 1; i <= NG; i++) { var c = mx * Math.pow(i / NG, 1.5), e = mseSym(xs, c, bits); if (e < best) { best = e; bc = c; } } return bc; }
+      case 'cos': { var mx2 = absmax(xs), b2 = -Infinity, c2 = mx2, NG2 = opt.grid || 120; for (var k = 1; k <= NG2; k++) { var cc = mx2 * Math.pow(k / NG2, 1.5), v = cosine(xs, qSymArr(xs, cc, bits)); if (v > b2) { b2 = v; c2 = cc; } } return c2; }
       case 'kl': return klCalibrate(xs, bits, opt.nbins || 2048).t;
       case 'aciq': { var mu = mean(xs), b = 0; for (var j = 0; j < xs.length; j++) b += Math.abs(xs[j] - mu); b /= xs.length; return aciqRatio('laplace', bits) * b; }
       case 'aciqg': return aciqRatio('gauss', bits) * std(xs);
@@ -226,15 +226,20 @@
   }
   function fpWidth(f) { return f.e + f.m + (f.unsigned || f.conv === 'e8m0' ? 0 : 1); }
   /** All finite non-negative values of a ≤ 12-bit float format, sorted. */
+  var FPV_CACHE = {};
+  function fpKey(f) { return [f.e, f.m, f.conv, f.bias, f.unsigned ? 1 : 0].join(':'); }
   function fpValues(f) {
+    var key = fpKey(f); if (FPV_CACHE[key]) return FPV_CACHE[key];
     var w = fpWidth(f), out = [], seen = {};
     if (w > 16) return out;
     var signBit = f.unsigned || f.conv === 'e8m0' ? 0 : 1 << (w - 1);
     for (var b = 0; b < (1 << w); b++) { if (signBit && (b & signBit)) continue; var d = decodeFP(b, f); if (isFinite(d.v) && !seen[d.v]) { seen[d.v] = 1; out.push(d.v); } }
-    return out.sort(function (a, c) { return a - c; });
+    return (FPV_CACHE[key] = out.sort(function (a, c) { return a - c; }));
   }
   /** Analytic statistics of a float format. */
-  function fpStats(f) {
+  var FPS_CACHE = {};
+  function fpStats(f) { var key = fpKey(f); return FPS_CACHE[key] || (FPS_CACHE[key] = fpStatsRaw(f)); }
+  function fpStatsRaw(f) {
     var e = f.e, m = f.m, bias = fbias(f), emax = (1 << e) - 1;
     if (f.conv === 'e8m0') return { maxNormal: Math.pow(2, 127), minNormal: Math.pow(2, -127), minSub: Math.pow(2, -127), eps: 1, finite: 255, decades: 254 * Math.log10(2) };
     var topE = f.conv === 'ieee' ? emax - 1 : emax, topM = f.conv === 'fn' ? (1 << m) - 2 : (1 << m) - 1;
@@ -253,8 +258,14 @@
     return (x < 0 && !f.unsigned ? -1 : 1) * v;
   }
   /** Encode x into the bit pattern of a ≤16-bit float format (nearest, saturating). */
+  var ENC_CACHE = {};
   function fpEncode(x, f) {
     var w = fpWidth(f), best = 0, bd = Infinity, target = fpRound(x, f);
+    if (w > 10) {
+      var key = fpKey(f), map = ENC_CACHE[key];
+      if (!map) { map = ENC_CACHE[key] = new Map(); for (var bb = 0; bb < (1 << w); bb++) { var dd = decodeFP(bb, f); if (isFinite(dd.v) && !map.has(Object.is(dd.v, -0) ? '-0' : dd.v)) map.set(Object.is(dd.v, -0) ? '-0' : dd.v, bb); } }
+      var hit = map.get(Object.is(target, -0) ? '-0' : target); if (hit != null) return hit;
+    }
     for (var b = 0; b < (1 << w); b++) { var d = decodeFP(b, f); if (!isFinite(d.v)) continue; var e = Math.abs(d.v - target) + (Object.is(d.v, -0) !== Object.is(target, -0) ? 1e-30 : 0); if (e < bd) { bd = e; best = b; } }
     return best;
   }

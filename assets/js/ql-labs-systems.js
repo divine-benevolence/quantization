@@ -1,1 +1,217 @@
-/* labs: systems — filled in below */
+/* ==========================================================================
+   Quantization — labs, Parts V–VII (formats, kernels, practice)
+   ========================================================================== */
+(function () {
+  'use strict';
+  var QC = window.QC, QL = window.QL, K = QL.K;
+  function frame(W, H, m) { m = m || {}; return { l: m.l == null ? 46 : m.l, r: m.r == null ? 14 : m.r, t: m.t == null ? 14 : m.t, b: m.b == null ? 30 : m.b }; }
+
+  // --------------------------------------------------------------- gguf
+  /** Where element e of a block lives: {byte, nib: 'lo'|'hi'|'all', extra: [{byte, bit}]} */
+  function locate(type, e) {
+    switch (type) {
+      case 'Q4_0': case 'IQ4_NL': return { byte: 2 + (e & 15), nib: e < 16 ? 'lo' : 'hi' };
+      case 'Q4_1': return { byte: 4 + (e & 15), nib: e < 16 ? 'lo' : 'hi' };
+      case 'Q5_0': return { byte: 6 + (e & 15), nib: e < 16 ? 'lo' : 'hi', extra: [{ byte: 2 + (e >> 3), bit: e & 7 }] };
+      case 'Q5_1': return { byte: 8 + (e & 15), nib: e < 16 ? 'lo' : 'hi', extra: [{ byte: 4 + (e >> 3), bit: e & 7 }] };
+      case 'Q8_0': return { byte: 2 + e, nib: 'all' };
+      case 'MXFP4': return { byte: 1 + (e & 15), nib: e < 16 ? 'lo' : 'hi' };
+      case 'NVFP4': { var sb = e >> 4, w = e & 15; return { byte: 4 + sb * 8 + (w & 7), nib: w < 8 ? 'lo' : 'hi', scale: sb }; }
+      case 'Q4_K': { var c = e >> 6, w2 = e & 63; return { byte: 16 + 32 * c + (w2 & 31), nib: w2 < 32 ? 'lo' : 'hi', sub: 2 * c + (w2 >= 32 ? 1 : 0) }; }
+      case 'Q6_K': { var n = e >> 7, e2 = e & 127, l = e2 & 31, wh = e2 >> 5; return { byte: n * 64 + l + (wh === 1 || wh === 3 ? 32 : 0), nib: wh < 2 ? 'lo' : 'hi', extra: [{ byte: 128 + n * 32 + l, bit: 2 * wh }, { byte: 128 + n * 32 + l, bit: 2 * wh + 1 }], sub: e >> 4 }; }
+    }
+    return { byte: 0, nib: 'all' };
+  }
+  QL.lab('gguf', {
+    title: 'Inside a GGUF block, byte by byte',
+    wide: true,
+    seed: true,
+    controls: [
+      { k: 'type', t: 'select', l: 'block type', o: QC.GGUF_LIVE.map(function (t) { return [t, t + ' — ' + QC.GGUF[t].n + ' weights, ' + QC.GGUF[t].bytes + ' bytes']; }), v: 'Q4_0', on: function (s) { s.el = Math.min(s.el, QC.GGUF[s.type].n - 1); } },
+      { k: 'dist', t: 'seg', l: 'weights', o: [['gauss', 'Gaussian'], ['laplace', 'Laplace'], ['outlier', 'one outlier']], v: 'gauss' },
+      { k: 'el', t: 'range', l: 'inspect weight #', min: 0, max: 255, v: 5 }
+    ],
+    presets: [{ n: 'Q4_0 — the original', s: { type: 'Q4_0' } }, { n: 'Q4_K — two-level scales', s: { type: 'Q4_K' } }, { n: 'Q6_K — 6 bits split across two arrays', s: { type: 'Q6_K' } }, { n: 'NVFP4 in GGUF', s: { type: 'NVFP4' } }],
+    tries: [{ t: 'Q4_0: element 5 is the low nibble of byte 7; element 21 is its high nibble', s: { type: 'Q4_0', el: 21 } }, { t: 'One outlier in Q4_0: the whole block’s step grows', s: { type: 'Q4_0', dist: 'outlier' } }, { t: 'Same outlier in Q4_K: only its sub-block suffers', s: { type: 'Q4_K', dist: 'outlier' } }, { t: 'Q5_0: the fifth bit lives in a separate 32-bit mask', s: { type: 'Q5_0', el: 9 } }],
+    init: function (s, ctx) { ctx.view.addEventListener('click', function (e) { var t = e.target.closest('[data-el]'); if (t) ctx.set({ el: +t.getAttribute('data-el') }); }); },
+    render: function (s, ctx) {
+      var T = QC.GGUF[s.type], n = T.n, el = Math.min(s.el, n - 1), x = ctx.memo('x' + s.dist + s.seed, function () { var r = QC.rng(s.seed), a = new Float64Array(256); for (var i = 0; i < 256; i++) a[i] = (s.dist === 'laplace' ? -Math.sign(r() - 0.5) * Math.log(1 - 2 * Math.abs(r() - 0.5)) / Math.SQRT2 : QC.randn(r)) * 0.02; if (s.dist === 'outlier') a[37] = 0.3; return a; });
+      var xb = x.subarray(0, n), buf = QC.ggufQuantize(s.type, xb), dq = QC.ggufDequant(s.type, buf), loc = locate(s.type, el);
+      var role = new Array(T.bytes), fieldOf = new Array(T.bytes), off = 0;
+      T.fields.forEach(function (f) { for (var i = 0; i < f[1]; i++) { role[off + i] = f[2]; fieldOf[off + i] = f[0] + (f[1] > 1 ? '[' + (f[0] === 'd' || f[0] === 'dmin' || f[0] === 'm' ? '' : i) + ']' : ''); } off += f[1]; });
+      var RC = { scale: 'f4', min: 'f6', scales: 'f5', quants: 'f1', high: 'f2', grid: 'f3' };
+      var W = ctx.W(360, 1100), per = 16, cw = Math.min(46, (W - 70) / per), rowsN = Math.ceil(T.bytes / per), H1 = rowsN * 30 + 40, svg = K.text(0, 12, 'struct block_' + s.type.toLowerCase() + ' — ' + T.bytes + ' bytes for ' + n + ' weights = ' + K.f(T.bpw, 4) + ' bits per weight (offsets in hex)', 'k-tit');
+      for (var b = 0; b < T.bytes; b++) {
+        var X = 56 + (b % per) * cw, Y = 24 + Math.floor(b / per) * 30, hit = b === loc.byte || (loc.extra || []).some(function (q) { return q.byte === b; });
+        if (b % per === 0) svg += K.text(48, Y + 18, b.toString(16).padStart(3, '0'), 'k-lab', 'end');
+        svg += '<g><title>byte ' + b + ': ' + K.esc(fieldOf[b]) + ' (' + role[b] + ')</title>' + K.rect(X + 1, Y, cw - 2, 26, RC[role[b]], K.op(hit ? 0.95 : 0.25) + ' rx="3"') + K.text(X + cw / 2, Y + 17, buf[b].toString(16).toUpperCase().padStart(2, '0'), hit ? 'k-tit' : 'k-lab', 'middle') + '</g>';
+      }
+      var leg = T.fields.map(function (f) { return { t: f[0] + ' (' + f[1] + ' B)', c: RC[f[2]], box: 1 }; });
+      svg += K.legend(leg, 56, H1 - 4);
+      // plot original vs dequantized
+      var H2 = 150, m = frame(W, H2, { l: 46, b: 22 }), am = Math.max(QC.absmax(xb), QC.absmax(dq.y)) * 1.1, xs = K.lin(0, n, m.l, W - m.r), ys = K.lin(-am, am, H2 - m.b, m.t), s2 = K.axes({ x: xs, y: ys, w: W, h: H2, m: m, xt: [], yf: function (v) { return K.f(v, 2); } });
+      var bw = (W - m.l - m.r) / n;
+      for (var i = 0; i < n; i++) { s2 += '<g data-el="' + i + '" class="k-hit">' + K.rect(xs(i), m.t, bw, H2 - m.b - m.t, i === el ? 'fac' : 'k-surf', K.op(i === el ? 0.15 : 0)) + K.circle(xs(i + 0.5), ys(xb[i]), Math.min(3, bw / 2), 'f1', K.op(0.7)) + K.line(xs(i + 0.15), ys(dq.y[i]), xs(i + 0.85), ys(dq.y[i]), 'ln sa') + '</g>'; }
+      if (s.type === 'Q4_K' || s.type === 'Q6_K' || s.type === 'NVFP4') { var sub = s.type === 'Q4_K' ? 32 : 16; for (i = sub; i < n; i += sub) s2 += K.line(xs(i), m.t, xs(i), H2 - m.b, 'k-gr'); }
+      s2 += K.text(m.l + 4, m.t + 8, 'dots: original FP32 · bars: dequantized · click a weight to find its bits' + (n > 32 ? ' · grid lines: sub-blocks' : ''), 'k-lab');
+      var bits = loc.nib === 'all' ? 'all 8 bits' : (loc.nib === 'lo' ? 'low nibble (bits 0–3)' : 'high nibble (bits 4–7)');
+      var where = 'byte ' + loc.byte + ' (0x' + loc.byte.toString(16) + '), ' + bits + (loc.extra ? ' + bit' + (loc.extra.length > 1 ? 's ' + loc.extra.map(function (q) { return q.bit; }).join(',') : ' ' + loc.extra[0].bit) + ' of byte ' + loc.extra[0].byte : '');
+      return { html: K.svg(W, H1, svg) + K.svg(W, H2, s2), read: [['weight #' + el, K.f(xb[el], 5) + ' → ' + K.f(dq.y[el], 5)], ['code', String(dq.code[el])], ['stored in', where], ['dequant rule', T.deq], ['block SQNR', K.f(QC.sqnrDb(xb, dq.y), 2) + ' dB', 'acc']], note: 'These bytes are produced by a JavaScript port of llama.cpp’s reference quantizers and decoded exactly as <code>dequantize_row_' + s.type.toLowerCase() + '</code> in <code>ggml-quants.c</code> does. Notice the nibble order: element j and element j + n/2 share a byte, so the kernel can unpack 16 weights with one mask and one shift (Chapter 35).' };
+    }
+  });
+
+  // ------------------------------------------------------------ ggufmix
+  var TBPW = { Q2_K: 2.625, Q3_K: 3.4375, Q4_K: 4.5, Q5_K: 5.5, Q6_K: 6.5625, Q8_0: 8.5, Q4_0: 4.5 };
+  var TCOL = { Q2_K: '--c5', Q3_K: '--c3', Q4_K: '--c1', Q5_K: '--c6', Q6_K: '--c2', Q8_0: '--c4', Q4_0: '--ink-3' };
+  QL.lab('ggufmix', {
+    title: 'What _S, _M and _L actually change: per-tensor type maps',
+    wide: true,
+    controls: [
+      { k: 'ft', t: 'select', l: 'llama-quantize type', o: [['Q2_K', 'Q2_K'], ['Q3_K_S', 'Q3_K_S'], ['Q3_K_M', 'Q3_K_M'], ['Q3_K_L', 'Q3_K_L'], ['Q4_K_S', 'Q4_K_S'], ['Q4_K_M', 'Q4_K_M'], ['Q5_K_S', 'Q5_K_S'], ['Q5_K_M', 'Q5_K_M'], ['Q6_K', 'Q6_K'], ['Q8_0', 'Q8_0']], v: 'Q4_K_M' },
+      { k: 'L', t: 'select', l: 'layers', o: [['32', '32 (8B)'], ['80', '80 (70B)']], v: '32' },
+      { k: 'gqa', t: 'select', l: 'GQA ratio (heads ÷ KV heads)', o: [['1', '1 (MHA)'], ['4', '4'], ['8', '8']], v: '4' }
+    ],
+    tries: [{ t: 'Q4_K_M: Q6_K on attn_v and ffn_down in 1/8, 7/8 and every third layer', s: { ft: 'Q4_K_M' } }, { t: 'Q4_K_S: only the first few layers get Q5_K', s: { ft: 'Q4_K_S' } }, { t: 'Q3_K_M: the mix carries a lot of 4- and 5-bit tensors', s: { ft: 'Q3_K_M' } }],
+    render: function (s, ctx) {
+      var L = +s.L, mx = QC.ggufMix(s.ft, L, +s.gqa), cats = mx.cats, d = 4096, kv = d / +s.gqa, ff = 3.5 * d;
+      var size = { attn_q: d * d, attn_k: d * kv, attn_v: d * kv, attn_output: d * d, ffn_gate: d * ff, ffn_up: d * ff, ffn_down: d * ff };
+      var W = ctx.W(360, 1100), cw = (W - 120) / L, ch = 18, H = cats.length * ch + 60, svg = '', totB = 0, totP = 0, share = {};
+      cats.forEach(function (c, ci) {
+        svg += K.text(108, 30 + ci * ch + 12, c, 'k-lab', 'end');
+        for (var i = 0; i < L; i++) { var t = mx.layers[i][c]; svg += '<rect x="' + K.r2(112 + i * cw) + '" y="' + (30 + ci * ch) + '" width="' + K.r2(Math.max(1, cw - 1)) + '" height="' + (ch - 2) + '" style="fill:color-mix(in oklab, var(' + TCOL[t] + ') 70%, var(--surface))"><title>layer ' + i + ' ' + c + ': ' + t + '</title></rect>'; totB += size[c] * TBPW[t]; totP += size[c]; share[t] = (share[t] || 0) + size[c]; }
+      });
+      svg += K.text(112, 20, 'layer 0 → ' + (L - 1), 'k-lab');
+      var used = Object.keys(share); svg += K.legend(used.map(function (t) { return { t: t, c: 'f' + ({ Q2_K: 5, Q3_K: 3, Q4_K: 1, Q5_K: 6, Q6_K: 2, Q8_0: 4 }[t] || 1), box: 1 }; }), 112, H - 8);
+      var avg = totB / totP;
+      return { html: K.svg(W, H, svg), read: [['average bits (blocks only)', K.f(avg, 3), 'acc'], ['output.weight', mx.output], ['token_embd', mx.token_embd]].concat(used.map(function (t) { return [t + ' share of block params', K.f(share[t] / totP * 100, 1) + '%']; })), note: 'Reproduced from <code>llama_tensor_get_type_impl</code> in <code>src/llama-quant.cpp</code> for a dense, non-Falcon model without an imatrix. <code>use_more_bits(i, n)</code> is true for the first n/8 layers, the last n/8, and every third layer between — the layers measured to be most sensitive. The suffix is a <b>mix</b>, not a different block format (Chapter 36).' };
+    }
+  });
+
+  // ------------------------------------------------------------ packing
+  QL.lab('packing', {
+    title: 'Packing eight INT4 values into one int32',
+    controls: [{ k: 'vals', t: 'text', l: 'eight 4-bit codes (0–15)', v: '3, 15, 0, 8, 12, 1, 7, 10' }, { k: 'order', t: 'seg', l: 'pack order', o: [['gptq', 'GPTQ (sequential)'], ['awq', 'AWQ (interleaved)']], v: 'gptq' }],
+    tries: [{ t: 'AWQ order [0,2,4,6,1,3,5,7]: unpacking yields pairs ready for FP16 conversion', s: { order: 'awq' } }],
+    render: function (s, ctx) {
+      var v = String(s.vals).split(/[ ,;]+/).map(function (x) { return Math.max(0, Math.min(15, parseInt(x, 10) || 0)); }).slice(0, 8); while (v.length < 8) v.push(0);
+      var ord = s.order === 'awq' ? [0, 2, 4, 6, 1, 3, 5, 7] : [0, 1, 2, 3, 4, 5, 6, 7], word = 0, i;
+      for (i = 0; i < 8; i++) word = (word | (v[ord[i]] << (4 * i))) >>> 0;
+      var W = ctx.W(340, 860), cw = (W - 40) / 32, svg = K.text(20, 14, 'bit 31 … bit 0 of the packed int32', 'k-lab');
+      for (var b = 31; b >= 0; b--) { var X = 20 + (31 - b) * cw, nib = b >> 2, bit = (word >>> b) & 1; svg += K.rect(X + 0.5, 24, cw - 1, 24, ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f1', 'f2'][nib], K.op(bit ? 0.85 : 0.2)) + K.text(X + cw / 2, 40, String(bit), 'k-lab', 'middle'); if (b % 4 === 3) svg += K.text(X + 2 * cw, 64, 'w' + ord[nib] + '=' + v[ord[nib]], 'k-lab', 'middle'); }
+      return { html: K.svg(W, 76, svg), read: [['packed (hex)', '0x' + word.toString(16).toUpperCase().padStart(8, '0')], ['packed (unsigned)', String(word)], ['unpack weight w_k', s.order === 'awq' ? '(word >> 4·pos(k)) & 0xF, pos = [0,4,1,5,2,6,3,7][k]' : '(word >> 4k) & 0xF']], note: 'GPTQ packs eight consecutive rows of the input dimension into <code>qweight[K/8, N]</code>; AWQ packs eight output columns into <code>qweight[K, N/8]</code> and interleaves them so that a single shift-and-mask produces values already in the order the fast INT4→FP16 conversion trick expects. Same bits, different layout — loaders must know which (Chapter 37).' };
+    }
+  });
+
+  // ------------------------------------------------------------ w4a16
+  QL.lab('w4a16', {
+    title: 'When does W4A16 stop helping? The batch-size crossover',
+    controls: [
+      { k: 'hw', t: 'select', l: 'hardware', o: ['a100', 'h100', 'h200', 'b200', 'rtx4090', 'l4'].map(function (k) { return [k, QC.HW[k].name]; }), v: 'h100' },
+      { k: 'dim', t: 'seg', l: 'layer K = N', o: [['4096', '4096'], ['8192', '8192']], v: '8192' },
+      { k: 'eta', t: 'range', l: 'mixed-input kernel efficiency when compute-bound', min: 0.5, max: 1, step: 0.01, v: 0.85 }
+    ],
+    tries: [{ t: 'H100: W4A16 is ~3.5× at batch 1 and ~1× past the ridge', s: { hw: 'h100' } }, { t: 'A worse dequant kernel (η = 0.6) makes W4A16 slower than BF16 at large batch', s: { eta: 0.6 } }],
+    render: function (s, ctx) {
+      var h = QC.HW[s.hw], D = +s.dim, schemes = [['W4A16', 4, 2, h.peak.bf16, s.eta, 's2'], ['W8A16', 8, 2, h.peak.bf16, s.eta, 's4'], ['W8A8 (' + (h.peak.fp8 ? 'FP8' : 'INT8') + ')', 8, 1, h.peak.fp8 || h.peak.int8, 1, 's1'], ['W4A4 (' + (h.peak.fp4 ? 'NVFP4' : 'INT4') + ')', 4, 0.5, h.peak.fp4 || h.peak.int4 || null, 1, 's6']];
+      var Ms = []; for (var e = 0; e <= 13; e += 0.25) Ms.push(Math.pow(2, e));
+      var W = ctx.W(340, 900), H = 260, m = frame(W, H, { l: 46 }), x = K.log(1, 8192, m.l, W - m.r, 2), y = K.log(0.4, 8, H - m.b, m.t, 2), svg = K.axes({ x: x, y: y, w: W, h: H, m: m, xf: function (v) { return String(v); }, yf: function (v) { return v + '×'; }, xl: 'tokens in the batch M', yl: 'speed-up over BF16' });
+      svg += K.line(m.l, y(1), W - m.r, y(1), 'ln si3 dash');
+      var read = [], leg = [];
+      schemes.forEach(function (sc) {
+        if (!sc[3]) return;
+        var pts = Ms.map(function (M) { var b = QC.gemmTime(M, D, D, 16, 2, h.peak.bf16, h.bw, 1).t, t = QC.gemmTime(M, D, D, sc[1], sc[2], sc[3], h.bw, sc[4]).t; return [M, b / t]; });
+        svg += K.path(pts.map(function (p) { return [x(p[0]), y(Math.max(0.4, Math.min(8, p[1])))]; }), 'ln ' + sc[5]); leg.push({ t: sc[0], c: sc[5] });
+        var cross = pts.filter(function (p) { return p[1] < 1.1; })[0];
+        read.push([sc[0] + ' at M = 1', K.f(pts[0][1], 2) + '×']); read.push([sc[0] + ' falls under 1.1× at', cross ? 'M ≈ ' + Math.round(cross[0]) : 'never (≤ 8192)', cross ? '' : 'good']);
+      });
+      svg += K.legend(leg, m.l + 8, m.t + 10);
+      return { html: K.svg(W, H, svg), read: read.slice(0, 6), note: 'Weight-only formats speed up the <b>memory</b> term: at batch 1 the gain approaches 16/b. As M grows the GEMM becomes compute-bound and still runs on BF16 tensor cores — now with dequantization in the inner loop — so the gain decays to η. Only formats that change the math (W8A8, W4A4) keep a speed-up at large batch (Chapter 41).' };
+    }
+  });
+
+  // ------------------------------------------------------------ bisect
+  QL.lab('bisect', {
+    title: 'Bisection debugging: find the layer that breaks the model',
+    seed: true,
+    controls: [
+      { k: 'fault', t: 'seg', l: 'what is wrong', o: [['bug', 'one layer has a bug'], ['sens', 'one layer is sensitive'], ['drift', 'error accumulates']], v: 'bug' },
+      { k: 'thr', t: 'range', l: 'acceptable end-to-end SQNR (dB)', min: 10, max: 40, v: 25 },
+      { k: 'go', t: 'button', l: 'bisect', o: [['step', 'probe ▸'], ['restart', 'restart']] }
+    ],
+    tries: [{ t: 'A single broken layer: 5 probes find it among 32', s: { fault: 'bug' } }, { t: 'Gradual drift: bisection points at the layer where the budget runs out', s: { fault: 'drift' } }],
+    init: function (s, ctx) { ctx.bs = { lo: 0, hi: 32, probes: [] }; },
+    act: function (a, s, ctx) {
+      if (a === 'restart') { ctx.bs = { lo: 0, hi: 32, probes: [] }; return; }
+      var b = ctx.bs; if (b.hi - b.lo <= 1) return;
+      var mid = Math.floor((b.lo + b.hi) / 2), v = ctx.e2e(mid); b.probes.push([mid, v]);
+      if (v >= s.thr) b.lo = mid; else b.hi = mid;
+    },
+    reset: function (s, ctx) { ctx.bs = { lo: 0, hi: 32, probes: [] }; },
+    render: function (s, ctx) {
+      var L = 32, r = QC.rng(s.seed * 11 + (s.fault === 'bug' ? 1 : s.fault === 'sens' ? 2 : 3)), bad = 5 + Math.floor(r() * 22), per = [];
+      for (var i = 0; i < L; i++) per.push(s.fault === 'drift' ? 38 + 4 * r() : 44 + 6 * r());
+      if (s.fault === 'bug') per[bad] = 4; if (s.fault === 'sens') per[bad] = 21;
+      ctx.e2e = function (k) { var inv = 0; for (var j = 0; j < k; j++) inv += Math.pow(10, -per[j] / 10); return k ? -10 * Math.log10(inv) : 99; };
+      if (!ctx.bs || ctx.bs.key !== s.fault + s.seed + s.thr) ctx.bs = { lo: 0, hi: 32, probes: [], key: s.fault + s.seed + s.thr };
+      var W = ctx.W(340, 900), H = 230, m = frame(W, H, { l: 44 }), x = K.lin(0, L, m.l, W - m.r), y = K.lin(0, 60, H - m.b, m.t), bw = (W - m.l - m.r) / L, svg = K.axes({ x: x, y: y, w: W, h: H, m: m, xt: [0, 8, 16, 24, 32], xl: 'layers quantized (prefix length)', yl: 'SQNR (dB)' });
+      per.forEach(function (v, k) { svg += K.rect(x(k) + 1, y(v), bw - 2, H - m.b - y(v), 'k-ink4', K.op(0.35)); });
+      var curve = []; for (i = 1; i <= L; i++) curve.push([x(i), y(Math.min(60, ctx.e2e(i)))]); svg += K.path(curve, 'ln sa');
+      svg += K.line(m.l, y(s.thr), W - m.r, y(s.thr), 'ln sb dash') + K.rect(x(ctx.bs.lo), m.t, x(ctx.bs.hi) - x(ctx.bs.lo), H - m.b - m.t, 'fac', K.op(0.08));
+      ctx.bs.probes.forEach(function (p, k) { svg += K.circle(x(p[0]), y(Math.min(60, p[1])), 5, p[1] >= s.thr ? 'fg' : 'fb') + K.text(x(p[0]), y(Math.min(60, p[1])) - 8, String(k + 1), 'k-lab', 'middle'); });
+      svg += K.legend([{ t: 'per-layer SQNR alone', c: 'k-ink4', box: 1 }, { t: 'end-to-end with prefix quantized', c: 'sa' }], m.l + 8, m.t + 10);
+      var done = ctx.bs.hi - ctx.bs.lo <= 1;
+      return { html: K.svg(W, H, svg), read: [['probes so far', String(ctx.bs.probes.length)], ['search window', 'layers ' + ctx.bs.lo + '…' + ctx.bs.hi], ['culprit', done ? 'layer ' + ctx.bs.lo + (s.fault !== 'drift' ? (ctx.bs.lo === bad ? ' ✓' : '') : '') : '—', done ? 'good' : '']], note: 'Quantize a prefix of the network, keep the rest in float, and measure the output. If the prefix passes, the problem is later; if it fails, earlier. log₂(32) = 5 probes isolate one layer. With gradual drift there is no single bad layer — bisection then finds where the cumulative error budget runs out, and the fix is mixed precision rather than a bug hunt (Chapter 47).' };
+    }
+  });
+
+  // ------------------------------------------------------------- klppl
+  QL.lab('klppl', {
+    title: 'Perplexity hides damage that KL-divergence shows',
+    seed: true,
+    controls: [{ k: 'sigma', t: 'range', l: 'quantization noise on logits σ', min: 0, max: 2, step: 0.02, v: 0.5 }, { k: 'V', t: 'select', l: 'vocabulary slice', o: [['64', '64'], ['256', '256']], v: '256' }],
+    tries: [{ t: 'σ = 0.3: perplexity moves < 2%, top-1 already flips on ~10% of tokens', s: { sigma: 0.3 } }, { t: 'σ = 1: perplexity +20%, KL ×10', s: { sigma: 1 } }],
+    render: function (s, ctx) {
+      var V = +s.V, pts = ctx.memo('sw' + V + s.seed, function () { var o = []; for (var sg = 0; sg <= 2.0001; sg += 0.1) { var e = QC.evalSim(240, V, sg, s.seed); o.push([sg, (e.pplQ / e.pplP - 1) * 100, e.kl, e.flips * 100]); } return o; });
+      var cur = QC.evalSim(240, V, s.sigma, s.seed);
+      var W = ctx.W(340, 900), H = 240, m = frame(W, H, { l: 46, r: 50 }), x = K.lin(0, 2, m.l, W - m.r), y = K.lin(0, Math.max.apply(null, pts.map(function (p) { return Math.max(p[1], p[3]); })) * 1.05, H - m.b, m.t), y2 = K.lin(0, Math.max.apply(null, pts.map(function (p) { return p[2]; })) * 1.05, H - m.b, m.t);
+      var svg = K.axes({ x: x, y: y, w: W, h: H, m: m, xl: 'noise σ', yl: '% (PPL increase, top-1 flips)' });
+      K.ticks(0, y2.d[1], 4).forEach(function (v) { svg += K.text(W - m.r + 4, y2(v) + 3, K.f(v, 2), 'k-lab'); });
+      svg += K.path(pts.map(function (p) { return [x(p[0]), y(p[1])]; }), 'ln s5') + K.path(pts.map(function (p) { return [x(p[0]), y(p[3])]; }), 'ln s3 dash') + K.path(pts.map(function (p) { return [x(p[0]), y2(p[2])]; }), 'ln s1 bold') + K.line(x(s.sigma), m.t, x(s.sigma), H - m.b, 'ln si3 thin');
+      svg += K.legend([{ t: 'PPL increase %', c: 's5' }, { t: 'top-1 flips %', c: 's3', dash: 1 }, { t: 'mean KL (right axis)', c: 's1' }], m.l + 8, m.t + 10);
+      return { html: K.svg(W, H, svg), read: [['PPL change', K.f((cur.pplQ / cur.pplP - 1) * 100, 2) + '%'], ['mean KL(P_fp‖P_q)', K.f(cur.kl, 4), 'acc'], ['top-1 flips', K.f(cur.flips * 100, 1) + '%', cur.flips > 0.05 ? 'bad' : ''], ['positions × vocab', '240 × ' + V]], note: 'Perplexity averages the log-probability of the <em>observed</em> token, so errors that move probability among the tokens that were not observed — or that raise some and lower others — partly cancel. KL to the full-precision model measures the whole distribution at every position and never cancels. That is why llama.cpp’s <code>llama-perplexity --kl-divergence</code> reports KL and top-token agreement (Chapter 48).' };
+    }
+  });
+
+  // ------------------------------------------------------------ decide
+  var REC = {
+    llm: {
+      hopper: ['FP8 W8A8 (per-channel weights, dynamic per-token activations) via llm-compressor or ModelOpt', 'If memory-bound at small batch: W4A16 GPTQ/AWQ with Marlin kernels on vLLM', 'FP8 KV cache', 'Check KL-divergence and task evals, not just perplexity', ['29_fp8_and_fp4', '24_gptq', '31_kv_cache_quantization', '48_evaluating_quantized_models']],
+      blackwell: ['NVFP4 weights and activations (W4A4) via ModelOpt; QAD if accuracy falls short', 'FP8 for sensitive layers (first/last, attention projections if needed)', 'FP8 or NVFP4 KV cache', 'Serve on TensorRT-LLM, vLLM or SGLang with native FP4 GEMMs', ['29_fp8_and_fp4', '13_quantization_aware_distillation', '31_kv_cache_quantization', '40_llm_serving_stacks']],
+      ampere: ['W4A16 with GPTQ (act-order, g128) or AWQ, served with Marlin kernels', 'INT8 W8A8 SmoothQuant if throughput at large batch matters', 'INT8 KV cache if context is long', 'Evaluate with KL and downstream tasks', ['24_gptq', '25_awq', '26_smoothquant', '41_quantized_kernels']],
+      consumer: ['GGUF Q4_K_M (or Q5_K_M if it fits) with an imatrix on llama.cpp; or EXL3 / AWQ on a GPU server', 'Below 4 bits: IQ3/IQ2 types with an imatrix, or EXL3', 'Quantized KV (q8_0) for long context', 'Measure KL-divergence vs the BF16 model', ['36_gguf_part2', '46_handson_gguf', '30_extreme_low_bit', '48_evaluating_quantized_models']],
+      cpu: ['GGUF Q4_K_M / Q4_0 on llama.cpp (Q4_0 has the most repacked CPU kernels)', 'Use an imatrix computed on in-domain text', 'Pick the type from the RAM budget, then check KL', ['35_gguf_part1', '36_gguf_part2', '46_handson_gguf']],
+      apple: ['MLX 4-bit (group 64) or GGUF Q4_K_M via llama.cpp Metal', 'Keep embeddings/lm_head at higher precision', ['37_other_formats', '36_gguf_part2']],
+      npu: ['W8A16 or W4A16 weight-only per-channel, as the NPU SDK supports (QNN, Core ML)', 'Static per-tensor activation scales where the NPU needs them; keep softmax/LayerNorm in FP16', ['39_deployment_toolchains', '09_dynamic_vs_static']]
+    },
+    cnn: {
+      any: ['INT8 PTQ: per-channel symmetric weights, per-tensor asymmetric activations, entropy or percentile calibration on 500–1000 images', 'If it drops > 1%: CLE + bias correction, then AdaRound/BRECQ', 'Still short: partial FP16 fallback on the sensitive layers, then QAT for a few epochs at 1–10% of the original LR', 'Verify integer kernels actually ran (profiler / verbose build log)', ['18_cnn_ptq_practice', '10_data_free_quantization', '11_reconstruction_ptq', '19_cnn_qat_practice', '43_handson_export_and_deploy']]
+    }
+  };
+  QL.lab('decide', {
+    title: 'What should I try first?',
+    wide: true,
+    controls: [
+      { k: 'model', t: 'seg', l: 'model', o: [['llm', 'LLM / MoE'], ['cnn', 'CNN / detector'], ['vit', 'ViT']], v: 'llm' },
+      { k: 'hw', t: 'select', l: 'hardware', o: [['blackwell', 'NVIDIA Blackwell (B200, RTX 50)'], ['hopper', 'NVIDIA Hopper / Ada (H100, L40S)'], ['ampere', 'NVIDIA Ampere (A100, RTX 30)'], ['consumer', 'one consumer GPU (24 GB)'], ['cpu', 'CPU / laptop'], ['apple', 'Apple silicon'], ['npu', 'mobile / edge NPU']], v: 'hopper' },
+      { k: 'data', t: 'seg', l: 'data you have', o: [['none', 'none'], ['calib', 'unlabeled samples'], ['train', 'training budget']], v: 'calib' }
+    ],
+    render: function (s, ctx) {
+      var rec = s.model === 'llm' ? REC.llm[s.hw] : REC.cnn.any, steps = rec.slice(0, -1), links = rec[rec.length - 1];
+      if (s.model === 'vit') { steps = ['INT8 PTQ with per-channel weights; keep LayerNorm and softmax in FP16 or use log₂ softmax quantization', 'Use twin-uniform or per-channel-reparameterized post-LayerNorm activations (PTQ4ViT, RepQ-ViT)', 'For W4: GPTQ-style reconstruction on the linear layers works as for LLMs']; links = ['21_vision_transformers', '34_cross_pollination']; }
+      if (s.data === 'none') steps = ['No data: start with data-free methods — RTN or HQQ for weights, CLE + analytical bias correction for CNNs'].concat(steps.filter(function (x) { return !/calibration|imatrix|GPTQ|AWQ|AdaRound/i.test(x); }));
+      if (s.data === 'train') steps = steps.concat(['You have a training budget: if PTQ falls short, QAT — or for LLMs, QAD against the BF16 teacher — recovers most of the gap']);
+      var html = '<ol class="recipe-steps" style="margin:.2rem 0;padding-left:1.3rem;font-size:.88rem;line-height:1.55">' + steps.map(function (x) { return '<li>' + K.esc(x) + '</li>'; }).join('') + '</ol><p class="lab-note">Read next: ' + links.map(function (l) { return '<a href="' + l + '.html">Chapter ' + (+l.split('_')[0]) + '</a>'; }).join(' · ') + '</p>';
+      return { html: html, note: 'This is the short form of the flowcharts in Chapter 49. Every step is a starting point to verify, not a guarantee: measure KL (LLMs) or task metrics (vision) at each step.' };
+    }
+  });
+})();
