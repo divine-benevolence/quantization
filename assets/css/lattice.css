@@ -467,6 +467,7 @@ mjx-container { color: var(--ink); }
 .bf-seg { --c: var(--ink-3); flex: var(--w, 1) 1 0; min-width: 2.6rem; padding: .45rem .5rem; border-radius: 6px; text-align: center; font-size: .76rem; font-weight: 600; color: var(--ink); background: color-mix(in oklab, var(--c) 16%, var(--surface)); border: 1px solid color-mix(in oklab, var(--c) 45%, var(--rule)); }
 .bf-seg small { display: block; font-family: var(--f-mono); font-weight: 400; font-size: .6rem; color: var(--ink-3); }
 .bf-seg.sign { --c: var(--c5); } .bf-seg.exponent { --c: var(--c1); } .bf-seg.mantissa { --c: var(--c2); }
+.bitfield .w2 { --w: 2; } .bitfield .w4 { --w: 4; } .bitfield .w6 { --w: 6; } .bitfield .w8 { --w: 8; } .bitfield .w12 { --w: 12; } .bitfield .w16 { --w: 16; } .bitfield .w32 { --w: 32; } .bitfield .w64 { --w: 64; } .bitfield .w128 { --w: 128; }
 .bf-seg.scale { --c: var(--c4); } .bf-seg.zero { --c: var(--c6); } .bf-seg.payload { --c: var(--c3); } .bf-seg.pad { --c: var(--ink-4); }
 .bitfield-label { font-family: var(--f-mono); font-size: .7rem; color: var(--ink-3); margin-bottom: 1.2rem; }
 .bits { display: inline-flex; gap: 2px; vertical-align: middle; }
