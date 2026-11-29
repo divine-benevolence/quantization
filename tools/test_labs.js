@@ -98,6 +98,15 @@ check('ch15 INT8, outlier 60x -> 18.7% zeros', near(require('../assets/js/ql-cor
 const tw = Q.ternarize(Q.sample('laplace', 20000, 1), 'absmean');
 check('ch30 absmean ternary zeros between 25% and 50% on Laplace', tw.zeroFrac > 0.25 && tw.zeroFrac < 0.5, tw.zeroFrac);
 
+// Chapter 39 — toolchain schemes on one layer
+const tcAll = k => { const L = Q.tcLayer(k, 1), o = {}; Q.TOOLCHAINS.forEach(t => { o[t.id] = Q.toolchainEval(k, t.id, 1, L); }); return o; };
+const tR = tcAll('relu'), tS = tcAll('silu'), tL = tcAll('ln');
+check('ch39 ReLU: signed symmetric INT8 can use at most 128 codes', tR.trt.used <= 128, tR.trt.used);
+check('ch39 ReLU: asymmetric activations beat signed symmetric by 4-8 dB', tR.litert.act - tR.trt.act > 4 && tR.litert.act - tR.trt.act < 8, [tR.litert.act, tR.trt.act]);
+check('ch39 OpenVINO performance = LiteRT on ReLU (unsigned), = TensorRT on SiLU (signed)', near(tR.ovperf.out, tR.litert.out, 1e-9) && near(tS.ovperf.out, tS.trt.out, 1e-9));
+check('ch39 per_channel=False costs > 8 dB on BN-folded weights', tR.ortpc.out - tR.ort.out > 8, [tR.ortpc.out, tR.ort.out]);
+check('ch39 LN outliers: 8-bit integer schemes within 1 dB, A16W8 > 10 dB better', Math.abs(tL.trt.out - tL.litert.out) < 1 && tL.qnn16.out - tL.litert.out > 10, [tL.trt.out, tL.litert.out, tL.qnn16.out]);
+
 // Registry: every lab in _data/labs.yml is registered in JS, and every lab used in a chapter exists
 const root = path.join(__dirname, '..');
 const js = fs.readdirSync(path.join(root, 'assets/js')).filter(f => /^ql-labs-/.test(f)).map(f => fs.readFileSync(path.join(root, 'assets/js', f), 'utf8')).join('\n');

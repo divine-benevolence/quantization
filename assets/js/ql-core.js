@@ -924,6 +924,86 @@
   }
   Q.evalSim = evalSim;
 
+  // ======================================== toolchain schemes (ch39) ==
+  /** Each toolchain's enforced (or default) scheme for one conv/linear layer.
+      a: [bits, 'sym' | 'usym' (unsigned if the calibrated range is non-negative) | 'asym' | 'po2' | 'fp16' | 'fp8']
+      w: [bits, 'channel' | 'tensor' | 'po2' | 'fp16' | 'fp8'] — weights are always symmetric. */
+  Q.TOOLCHAINS = [
+    { id: 'trt', s: 'TensorRT INT8', n: 'TensorRT INT8 (explicit Q/DQ)', a: [8, 'sym'], w: [8, 'channel'], why: 'signed INT8 only, zero-points must be 0; per-tensor activations, per-channel weights' },
+    { id: 'trtfp8', s: 'TensorRT FP8', n: 'TensorRT FP8 (ModelOpt)', a: [8, 'fp8'], w: [8, 'fp8'], why: 'E4M3 with one scale per tensor for activations and weights' },
+    { id: 'ort', s: 'ORT defaults', n: 'ONNX Runtime, quantize_static defaults', a: [8, 'asym'], w: [8, 'tensor'], why: 'asymmetric activations; per_channel defaults to False' },
+    { id: 'ortpc', s: 'ORT per-channel', n: 'ONNX Runtime, per_channel=True', a: [8, 'asym'], w: [8, 'channel'], why: 'the same, with per-channel weights' },
+    { id: 'ortrr', s: 'ORT reduce_range', n: 'ONNX Runtime, reduce_range=True', a: [8, 'asym'], w: [7, 'channel'], why: '7-bit weights, for pre-VNNI x86 saturation' },
+    { id: 'ovperf', s: 'OpenVINO perf.', n: 'OpenVINO / NNCF, performance preset', a: [8, 'usym'], w: [8, 'channel'], why: 'symmetric activations — unsigned when calibration sees no negatives' },
+    { id: 'ovmix', s: 'OpenVINO mixed', n: 'OpenVINO / NNCF, mixed preset', a: [8, 'asym'], w: [8, 'channel'], why: 'asymmetric activations (the default for transformers)' },
+    { id: 'litert', s: 'LiteRT int8', n: 'LiteRT (TFLite) full-integer, Ethos-U', a: [8, 'asym'], w: [8, 'channel'], why: 'int8 asymmetric activations, int8 symmetric per-channel weights' },
+    { id: 'litert16', s: 'LiteRT 16x8', n: 'LiteRT 16x8, CMSIS-NN s16', a: [16, 'sym'], w: [8, 'channel'], why: 'int16 symmetric activations, int8 weights' },
+    { id: 'qnn8', s: 'QNN A8W8', n: 'Qualcomm QNN / SNPE, A8W8', a: [8, 'asym'], w: [8, 'channel'], why: 'uint8 activations with an offset, int8 per-channel weights' },
+    { id: 'qnn16', s: 'QNN A16W8', n: 'Qualcomm QNN / SNPE, A16W8', a: [16, 'asym'], w: [8, 'channel'], why: 'uint16 activations — the HTP’s accuracy mode' },
+    { id: 'coreml', s: 'Core ML W8A8', n: 'Core ML W8A8 (Neural Engine)', a: [8, 'sym'], w: [8, 'channel'], why: 'per-tensor symmetric activations (linear_symmetric), per-channel weights' },
+    { id: 'coremlw', s: 'Core ML W8 only', n: 'Core ML weight-only INT8', a: [16, 'fp16'], w: [8, 'channel'], why: 'weights decompressed to FP16; activations stay FP16' },
+    { id: 'po2', s: 'power-of-two DPU', n: 'Fixed-point DPU (power-of-two scales)', a: [8, 'po2'], w: [8, 'po2'], why: 'per-tensor scales restricted to 2^k so requantization is a shift' },
+    { id: 'drpai', s: 'DRP-AI V2L FP16', n: 'DRP-AI on RZ/V2L (FP16)', a: [16, 'fp16'], w: [16, 'fp16'], why: 'no integer quantization: the accelerator computes in FP16' }
+  ];
+  /** A layer whose inputs follow one of three activation regimes (fixed channel statistics) and whose weights are BN-folded (channel ranges spanning ~100×). */
+  function tcLayer(kind, seed) {
+    var cin = 64, cout = 32, nt = 1024, rc = rng(17 + { relu: 1, silu: 2, ln: 3 }[kind]), r = rng(seed || 1);
+    var sig = new Float64Array(cin), mu = new Float64Array(cin), g = new Float64Array(cin).fill(1), i, j;
+    for (j = 0; j < cin; j++) { sig[j] = Math.exp(0.5 * randn(rc)); mu[j] = 0.3 * randn(rc); }
+    if (kind === 'ln') { g[3] = 30; g[22] = -30; g[41] = 30; g[57] = 30; }
+    function draw(n) {
+      var X = new Float64Array(n * cin);
+      for (i = 0; i < n; i++) for (j = 0; j < cin; j++) {
+        var z = randn(r) * sig[j] + mu[j], v;
+        if (kind === 'relu') v = Math.max(0, z);
+        else if (kind === 'silu') { var u = 1.5 * z; v = u / (1 + Math.exp(-u)); }
+        else v = (z - mu[j]) / sig[j] * g[j] + 0.1 * mu[j];
+        X[i * cin + j] = v;
+      }
+      return X;
+    }
+    var W = new Float64Array(cout * cin);
+    for (i = 0; i < cout; i++) { var cs = 0.05 * Math.exp(0.9 * randn(r)); for (j = 0; j < cin; j++) W[i * cin + j] = randn(r) * cs; }
+    var X = draw(nt);
+    return { Xc: X, X: X, W: W, cin: cin, cout: cout, nt: nt };   // ranges from the evaluated batch itself: no clipping, only the scheme differs
+  }
+  /** Activation fake-quant per tensor, min–max calibrated on xc. Returns x̂ plus the code grid used. */
+  function tcAct(xc, x, bits, mode) {
+    var n = x.length, xh = new Float64Array(n), i;
+    if (mode === 'fp16') { for (i = 0; i < n; i++) xh[i] = fromHalf(toHalf(x[i])); return { xh: xh, grid: null }; }
+    var mm = minmax(xc), lo = Math.min(mm[0], 0), hi = Math.max(mm[1], 0), amax = Math.max(-lo, hi);
+    if (mode === 'fp8') { var vals = e4m3Vals(), sf = amax / 448; for (i = 0; i < n; i++) xh[i] = fpRound(x[i] / sf, E4M3, vals) * sf; return { xh: xh, grid: null, s: sf }; }
+    var s, z = 0, qmin, qmax, L = Math.pow(2, bits);
+    if (mode === 'asym') { qmin = 0; qmax = L - 1; s = (hi - lo) / qmax || 1e-12; z = rhe(-lo / s); }
+    else if (mode === 'usym' && lo >= 0) { qmin = 0; qmax = L - 1; s = hi / qmax || 1e-12; }
+    else { qmax = L / 2 - 1; qmin = -L / 2; s = amax / qmax || 1e-12; if (mode === 'po2') s = Math.pow(2, Math.ceil(Math.log2(s))); }
+    for (i = 0; i < n; i++) { var q = rhe(x[i] / s) + z; q = q < qmin ? qmin : q > qmax ? qmax : q; xh[i] = s * (q - z); }
+    return { xh: xh, grid: { s: s, z: z, qmin: qmin, qmax: qmax, lo: lo, hi: hi } };
+  }
+  function tcWeight(W, rows, cols, bits, gran) {
+    var Wh = new Float64Array(W.length), qm = Math.pow(2, bits - 1) - 1, i, j, vals = e4m3Vals();
+    if (gran === 'fp16') { for (i = 0; i < W.length; i++) Wh[i] = fromHalf(toHalf(W[i])); return Wh; }
+    var tmax = absmax(W);
+    for (i = 0; i < rows; i++) {
+      var amax = gran === 'channel' ? absmax(W.subarray(i * cols, (i + 1) * cols)) : tmax, s = amax / (gran === 'fp8' ? 448 : qm) || 1e-12;
+      if (gran === 'po2') s = Math.pow(2, Math.ceil(Math.log2(s)));
+      for (j = 0; j < cols; j++) { var k = i * cols + j; if (gran === 'fp8') Wh[k] = fpRound(W[k] / s, E4M3, vals) * s; else { var q = rhe(W[k] / s); Wh[k] = s * (q > qm ? qm : q < -qm ? -qm : q); } }
+    }
+    return Wh;
+  }
+  /** Median over output channels of the layer-output SQNR, plus activation SQNR and the activation grid. */
+  function toolchainEval(kind, id, seed, layer) {
+    var L = layer || tcLayer(kind, seed), tc = Q.TOOLCHAINS.filter(function (t) { return t.id === id; })[0];
+    var A = tcAct(L.Xc, L.X, tc.a[0], tc.a[1]), Wh = tcWeight(L.W, L.cout, L.cin, tc.w[0], tc.w[1]);
+    var Y = matmul(L.X, transpose(L.W, L.cout, L.cin), L.nt, L.cin, L.cout), Yh = matmul(A.xh, transpose(Wh, L.cout, L.cin), L.nt, L.cin, L.cout), per = [];
+    for (var c = 0; c < L.cout; c++) { var p = 0, e = 0; for (var t = 0; t < L.nt; t++) { var y = Y[t * L.cout + c], d = y - Yh[t * L.cout + c]; p += y * y; e += d * d; } per.push(10 * Math.log10(p / Math.max(e, 1e-30))); }
+    per.sort(function (a, b) { return a - b; });
+    var used = null;
+    if (A.grid) { var seen = {}; used = 0; for (var i = 0; i < L.X.length; i++) { var q = Math.round(A.xh[i] / A.grid.s) + A.grid.z; if (!seen[q]) { seen[q] = 1; used++; } } }
+    return { out: (per[(L.cout >> 1) - 1] + per[L.cout >> 1]) / 2, act: sqnrDb(L.X, A.xh), grid: A.grid, used: used, xh: A.xh, layer: L, tc: tc };
+  }
+  Q.tcLayer = tcLayer; Q.tcAct = tcAct; Q.tcWeight = tcWeight; Q.toolchainEval = toolchainEval;
+
   // ===================================================== formatting ==
   Q.fmtCode = function (q, bits, how) {
     bits = bits || 8;

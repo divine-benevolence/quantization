@@ -102,6 +102,64 @@
     }
   });
 
+  // --------------------------------------------------------- toolchain
+  var TC_KIND = { relu: 'post-ReLU conv input', silu: 'post-SiLU input', ln: 'LayerNorm output, 4 outlier channels' };
+  QL.lab('toolchain', {
+    title: 'One layer, fifteen toolchains',
+    wide: true,
+    seed: true,
+    controls: [
+      { k: 'tc', t: 'select', l: 'toolchain and mode', o: QC.TOOLCHAINS.map(function (t) { return [t.id, t.n]; }), v: 'trt' },
+      { k: 'kind', t: 'seg', l: 'layer input', o: [['relu', 'post-ReLU'], ['silu', 'post-SiLU'], ['ln', 'LayerNorm + outliers']], v: 'relu' }
+    ],
+    presets: [{ n: 'TensorRT INT8 on a ReLU output', s: { tc: 'trt', kind: 'relu' } }, { n: 'LiteRT full-integer on the same tensor', s: { tc: 'litert', kind: 'relu' } }, { n: 'QNN A16W8 on LayerNorm outliers', s: { tc: 'qnn16', kind: 'ln' } }, { n: 'ONNX Runtime defaults', s: { tc: 'ort', kind: 'silu' } }],
+    tries: [{ t: 'Signed symmetric INT8 on a ReLU output: half the codes can never be used', s: { tc: 'trt', kind: 'relu' } }, { t: 'OpenVINO’s performance preset goes unsigned for ReLU…', s: { tc: 'ovperf', kind: 'relu' } }, { t: '…but not for SiLU, whose minimum is −0.28', s: { tc: 'ovperf', kind: 'silu' } }, { t: 'ORT’s per_channel=False default on BN-folded weights', s: { tc: 'ort', kind: 'relu' } }, { t: 'Outlier channels: every 8-bit scheme ties; only 16-bit activations escape', s: { tc: 'qnn16', kind: 'ln' } }],
+    init: function (s, ctx) { ctx.view.addEventListener('click', function (e) { var t = e.target.closest('[data-tc]'); if (t) ctx.set({ tc: t.getAttribute('data-tc') }); }); },
+    render: function (s, ctx) {
+      var all = ctx.memo(s.kind + s.seed, function () { var L = QC.tcLayer(s.kind, s.seed); return QC.TOOLCHAINS.map(function (t) { return QC.toolchainEval(s.kind, t.id, s.seed, L); }); });
+      var cur = all.filter(function (e) { return e.tc.id === s.tc; })[0], g = cur.grid, X = cur.layer.X, W = ctx.W(300, 1100), narrow = W < 640, nm = function (tc) { return narrow ? tc.s : tc.n; };
+      // Panel 1 — the grid laid over the tensor, on a shared value axis
+      var mm = QC.minmax(X), vlo = mm[0], vhi = mm[1], glo = g ? g.s * (g.qmin - g.z) : -QC.absmax(X), ghi = g ? g.s * (g.qmax - g.z) : QC.absmax(X);
+      if (cur.tc.a[1] === 'fp16') { glo = vlo; ghi = vhi; }
+      var lo = Math.min(vlo, glo), hi = Math.max(vhi, ghi), H1 = 190, m = frame(W, H1, { l: 46, b: 64 }), x = K.lin(lo, hi, m.l, W - m.r);
+      var nb = 120, h = QC.histogram(X, nb, lo, hi), hm = Math.log10(1 + Math.max.apply(null, h)), y = K.lin(0, hm, H1 - m.b, m.t + 14), bw = (W - m.l - m.r) / nb;
+      var svg = K.text(m.l, 11, narrow ? 'the grid ' + cur.tc.s + ' lays over the tensor' : 'the grid ' + cur.tc.n + ' lays over this tensor (histogram on a log count scale)', 'k-tit');
+      svg += K.line(m.l, H1 - m.b, W - m.r, H1 - m.b, 'k-ax');
+      for (var i = 0; i < nb; i++) if (h[i]) svg += K.rect(m.l + i * bw + 0.5, y(Math.log10(1 + h[i])), bw - 1, H1 - m.b - y(Math.log10(1 + h[i])), 'f1', K.op(0.7));
+      var by = H1 - m.b + 10, bh = 18, usedLo = 0, usedHi = 0;
+      if (g && g.qmax - g.qmin <= 255) {
+        var seen = {}; for (i = 0; i < X.length; i++) seen[Math.round(cur.xh[i] / g.s) + g.z] = 1;
+        for (var q = g.qmin; q <= g.qmax; q++) { var v = g.s * (q - g.z), on = !!seen[q]; if (on) usedHi++; svg += K.line(x(v), by, x(v), by + bh, on ? 'ln sa' : 'ln si3', on ? '' : K.sop(0.45)); }
+        svg += K.text(m.l, by + bh + 14, narrow ? 'one tick per code: coloured = used' : 'each tick is one of the ' + (g.qmax - g.qmin + 1) + ' codes: coloured if the tensor uses it, grey if it never can', 'k-lab');
+      } else if (g) {
+        svg += K.rect(x(glo), by, x(ghi) - x(glo), bh, 'f2', K.op(0.5)) + K.rect(x(vlo), by, x(vhi) - x(vlo), bh, 'f2', K.op(0.5));
+        svg += K.text(m.l, by + bh + 14, (g.qmax - g.qmin + 1).toLocaleString('en') + (narrow ? ' codes' : ' codes: too dense to draw — the darker band is the part the tensor occupies'), 'k-lab');
+      } else if (cur.tc.a[1] === 'fp8') {
+        var vals = QC.formatValues('e4m3'), sf = cur.layer && QC.absmax(X) / 448;
+        vals.forEach(function (fv) { var v = fv * sf; if (v >= lo && v <= hi) svg += K.line(x(v), by, x(v), by + bh, 'ln sa', K.sop(0.7)); });
+        svg += K.text(m.l, by + bh + 14, narrow ? 'E4M3 levels, one scale' : 'E4M3: the same 3 mantissa bits at every magnitude — levels crowd toward zero, one scale for the tensor', 'k-lab');
+      } else {
+        svg += K.rect(x(vlo), by, x(vhi) - x(vlo), bh, 'f5', K.op(0.35)) + K.text(m.l, by + bh + 14, 'FP16 activations: no activation quantization at all — 10 mantissa bits', 'k-lab');
+      }
+      if (g && g.qmin < 0 && vlo >= 0) svg += K.rect(x(glo), m.t + 14, x(0) - x(glo), H1 - m.b - m.t - 14, 'fb', K.op(0.07)) + K.text((x(glo) + x(0)) / 2, m.t + 30, narrow ? 'unused' : 'codes for negative values — this tensor has none', 'k-lab', 'middle');
+      else if (g && g.qmin < 0 && vlo > glo * 0.5) svg += K.rect(x(glo), m.t + 14, x(vlo) - x(glo), H1 - m.b - m.t - 14, 'fb', K.op(0.07)) + K.text((x(glo) + x(vlo)) / 2, m.t + 30, 'unused negative codes', 'k-lab', 'middle');
+      K.ticks(lo, hi, 6).forEach(function (v) { svg += K.text(x(v), H1 - 4, K.f(v, 2), 'k-lab', 'middle'); });
+      // Panel 2 — all toolchains ranked
+      var rows = all.slice().sort(function (a, b) { return b.out - a.out; }), lm = narrow ? Math.min(118, W * 0.4) : Math.min(270, W * 0.42), yEnd = 20 + rows.length * 19, H2 = yEnd + 44, x2 = K.lin(0, 92, lm, W - 40), s2 = K.text(narrow ? 4 : lm, 11, narrow ? 'output SQNR (bar), activation SQNR (dot)' : 'median per-channel output SQNR of the layer (bar) and activation SQNR alone (dot) — click a row', 'k-tit');
+      (narrow ? [0, 40, 80] : [0, 20, 40, 60, 80]).forEach(function (v) { s2 += K.line(x2(v), 18, x2(v), yEnd, 'k-gr') + K.text(x2(v), yEnd + 13, v + ' dB', 'k-lab', 'middle'); });
+      rows.forEach(function (e, k) {
+        var Y = 20 + k * 19, sel = e.tc.id === s.tc, fam = e.tc.a[0] === 16 ? 'f5' : e.tc.a[1] === 'fp8' ? 'f6' : 'f1', xo = x2(Math.min(92, e.out)), xa = x2(Math.min(92, e.act));
+        s2 += '<g data-tc="' + e.tc.id + '" class="k-hit">' + K.rect(0, Y - 1, W, 18, 'fac', K.op(sel ? 0.12 : 0)) + K.text(lm - 8, Y + 12, nm(e.tc), sel ? 'k-tit' : 'k-txt', 'end') + K.rect(lm, Y + 2, xo - lm, 12, fam, K.op(sel ? 0.95 : 0.55)) + K.circle(xa, Y + 8, 3.5, 'fi') + K.text(Math.max(xo, xa) + 7, Y + 12, K.f(e.out, 1), 'k-lab') + '</g>';
+      });
+      s2 += K.legend([{ t: narrow ? 'INT8' : '8-bit integer activations', c: 'f1', box: 1 }, { t: 'FP8', c: 'f6', box: 1 }, { t: narrow ? '16-bit' : '16-bit or FP16 activations', c: 'f5', box: 1 }], narrow ? 4 : lm, H2 - 6);
+      var best8 = Math.max.apply(null, all.filter(function (e) { return e.tc.a[0] === 8 && e.tc.a[1] !== 'fp8'; }).map(function (e) { return e.out; }));
+      var AL = { sym: 'A' + cur.tc.a[0] + ' signed sym', usym: 'A8 sym' + (g && g.qmin === 0 ? ' (unsigned)' : ' (signed)'), asym: 'A' + cur.tc.a[0] + ' asym', po2: 'A8 pow-2', fp16: 'A FP16', fp8: 'A FP8' }[cur.tc.a[1]];
+      var WL = { channel: 'W' + cur.tc.w[0] + '/ch', tensor: 'W8/tensor', po2: 'W8 pow-2', fp16: 'W FP16', fp8: 'W FP8' }[cur.tc.w[1]];
+      var gridTxt = g ? g.qmin + '…' + g.qmax : cur.tc.a[1] === 'fp8' ? 'E4M3' : 'FP16';
+      return { html: K.svg(W, H1, svg) + K.svg(W, H2, s2), read: [[g ? 'activation codes, z = ' + g.z : 'activations', gridTxt], ['codes the tensor uses', cur.used == null ? '—' : cur.used.toLocaleString('en') + ' of ' + (g.qmax - g.qmin + 1).toLocaleString('en'), cur.used != null && cur.used < 0.55 * (g.qmax - g.qmin + 1) && g.qmax - g.qmin < 256 ? 'bad' : ''], ['activation SQNR', K.f(cur.act, 1) + ' dB'], ['layer output SQNR', K.f(cur.out, 1) + ' dB', 'acc'], ['vs best 8-bit integer', (cur.out - best8 >= 0 ? '+' : '') + K.f(cur.out - best8, 1) + ' dB', cur.out - best8 < -2 ? 'bad' : '']], note: '<b>' + K.esc(cur.tc.n) + '</b> — ' + AL + ' · ' + WL + ': ' + K.esc(cur.tc.why) + '. Every toolchain here runs the same layer — ' + TC_KIND[s.kind] + ', BN-folded weights whose channel ranges span about 100× — with min–max ranges taken from the batch itself, so the differences come only from the scheme each toolchain enforces (Chapter 39).' };
+    }
+  });
+
   // ------------------------------------------------------------ w4a16
   QL.lab('w4a16', {
     title: 'When does W4A16 stop helping? The batch-size crossover',
@@ -210,7 +268,7 @@
       if (s.model === 'vit') { steps = ['INT8 PTQ with per-channel weights; keep LayerNorm and softmax in FP16 or use log₂ softmax quantization', 'Use twin-uniform or per-channel-reparameterized post-LayerNorm activations (PTQ4ViT, RepQ-ViT)', 'For W4: GPTQ-style reconstruction on the linear layers works as for LLMs']; links = ['21_vision_transformers', '34_cross_pollination']; }
       if (s.data === 'none') steps = ['No data: start with data-free methods — RTN or HQQ for weights, CLE + analytical bias correction for CNNs'].concat(steps.filter(function (x) { return !/calibration|imatrix|GPTQ|AWQ|AdaRound/i.test(x); }));
       if (s.data === 'train') steps = steps.concat(['You have a training budget: if PTQ falls short, QAT — or for LLMs, QAD against the BF16 teacher — recovers most of the gap']);
-      var html = '<ol class="recipe-steps" style="margin:.2rem 0;padding-left:1.3rem;font-size:.88rem;line-height:1.55">' + steps.map(function (x) { return '<li>' + K.esc(x) + '</li>'; }).join('') + '</ol><p class="lab-note">Read next: ' + links.map(function (l) { return '<a href="' + l + '.html">Chapter ' + (+l.split('_')[0]) + '</a>'; }).join(' · ') + '</p>';
+      var html = '<ol class="recipe-steps">' + steps.map(function (x) { return '<li>' + K.esc(x) + '</li>'; }).join('') + '</ol><p class="lab-note">Read next: ' + links.map(function (l) { return '<a href="' + l + '.html">Chapter ' + (+l.split('_')[0]) + '</a>'; }).join(' · ') + '</p>';
       return { html: html, note: 'This is the short form of the flowcharts in Chapter 49. Every step is a starting point to verify, not a guarantee: measure KL (LLMs) or task metrics (vision) at each step.' };
     }
   });
