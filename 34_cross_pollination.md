@@ -81,46 +81,7 @@ The spatial dimension **helps** Hessian-based methods: one 224 × 224 image at a
 
 **BatchNorm.** GPTQ, AWQ and their relatives modify weights. If BN is folded *after* quantization, the folded weights are off-grid; if it is folded before, the BN statistics used for calibration must be the deployed ones. Fold first, quantize the folded weights, and never re-estimate BN afterwards ([Chapter 5](./05_graph_representation.md)).
 
-<div class="rung" data-r="3" data-t="Part 4 — the recipe"></div>
-
-## Part 4 — The recipe
-
-For a ResNet's convolutions (and a ViT's linear layers, which need no unfolding):
-
-1. **Fold BatchNorm** into each conv; put the model in eval mode.
-2. **Register a forward hook** on each conv that unfolds its input with the conv's own kernel size, stride, padding and dilation, and accumulates $H \mathrel{+}= X_\text{unf}^\top X_\text{unf}$ over every output position of every calibration image.
-3. **Reshape the weight** to $[C_\text{out},\, C_\text{in} k_h k_w]$ — PyTorch's `weight.flatten(1)`, which matches `nn.Unfold`'s $(c, k_h, k_w)$ order.
-4. **Run GPTQ** with groups along that axis (or per channel, if the target runtime is per-channel), act-order optional.
-5. **Process layers in order**, feeding each layer the outputs of the already-quantized layers before it.
-6. **Reshape back** and export — per-channel INT8/INT4 for a CNN runtime; grouped formats only if a kernel exists.
-
-```python
-# no-run — Hessian accumulation for a Conv2d, as in GPTQ's reference implementation
-import torch, torch.nn as nn
-class ConvHessian:
-    def __init__(self, conv):
-        self.conv, self.H, self.n = conv, 0, 0
-        self.unfold = nn.Unfold(conv.kernel_size, dilation=conv.dilation, padding=conv.padding, stride=conv.stride)
-    def __call__(self, module, inp, out):
-        x = self.unfold(inp[0].float())                          # [B, C_in*kh*kw, positions]
-        x = x.permute(1, 0, 2).flatten(1)                        # [C_in*kh*kw, B*positions]: one column per patch
-        self.H = self.H * (self.n / (self.n + x.shape[1])) + 2 * (x @ x.T) / (self.n + x.shape[1]); self.n += x.shape[1]
-hooks = {name: ConvHessian(m) for name, m in model.named_modules() if isinstance(m, nn.Conv2d) and m.groups == 1}
-handles = [m.register_forward_hook(hooks[n]) for n, m in model.named_modules() if n in hooks]
-for img, _ in calib_loader: model(img)                           # 32–128 images usually suffice
-# then, per layer: W = conv.weight.flatten(1); Q = gptq(W, hooks[name].H, bits=4, group=...); conv.weight.data = Q.view_as(conv.weight)
-```
-
-The GPTQ reference implementation includes exactly this unfolding for `Conv2d` layers, because its predecessor (OBC) was evaluated on ResNets and YOLO. Published evidence beyond that is thin: OBC reported strong ResNet and YOLOv5 results for its exact OBS quantizer; ViT PTQ work borrows Hessian- and reconstruction-based ideas routinely ([Chapter 21](./21_vision_transformers.md)); and the AWQ authors argue for its generality chiefly through multimodal and instruction-tuned language models. **Systematic head-to-head comparisons of GPTQ or AWQ against AdaRound/BRECQ on modern CNNs are scarce** — treat the measurements below as mechanism checks, not benchmark results.
-
-### What to expect
-
-- **INT8 per-channel:** RTN with good calibration is already near-lossless for most CNNs; GPTQ has little to add.
-- **INT4 weights:** GPTQ's gain is large when the layer's input patches are correlated (natural images are); comparable to AdaRound in mechanism (both minimize layer output error), cheaper per layer, without AdaRound's learned rounding.
-- **Depthwise layers:** GPTQ helps within each 9-weight row, but leave them at 8 bits unless measured otherwise — they are a tiny fraction of parameters.
-- **Activations:** SmoothQuant and rotation transfer poorly; calibration and per-channel weights (Chapter 18) remain the CNN tools.
-
-<div class="rung" data-r="4" data-t="Each mechanical claim, measured"></div>
+<div class="rung" data-r="3" data-t="Each mechanical claim, measured"></div>
 
 ## Measuring the transfer
 
@@ -207,6 +168,45 @@ spatial (bright pixels, CNN-like) : W8A8 per-tensor 20.84 dB -> smoothed 22.51 d
 <div class="callout check"><span class="ct">Numerical check</span>The im2col GEMM matches a direct convolution to 3e−15. Eight 16 × 16 feature maps give 2048 patches for the 576-dimensional Hessian. GPTQ improves the 3 × 3 conv by 5–6 dB at every setting (INT4 per-channel 18.4 → 23.9 dB; INT3 g32 15.3 → 20.9 dB). On depthwise filters, whose 9 × 9 Hessians come from spatially smooth inputs, GPTQ improves INT4 from 26.6 to 31.9 dB and INT3 from 15.0 to 23.3 dB — but with one group per filter. SmoothQuant lifts W8A8 by 12.6 dB when outliers are channel-consistent and by 1.7 dB when they are spatial.</div>
 
 The measurements sharpen the argument in one place. Depthwise convolutions are not where GPTQ's **mechanism** breaks — a 9 × 9 Hessian over correlated patches gives it plenty to work with. They are where **grouping** and the **grouped-INT4 kernel story** break, and where the real problem (ranges that differ by hundreds of times between channels) lies outside any within-row method's reach.
+
+<div class="rung" data-r="4" data-t="Part 4 — the recipe"></div>
+
+## Part 4 — The recipe
+
+For a ResNet's convolutions (and a ViT's linear layers, which need no unfolding):
+
+1. **Fold BatchNorm** into each conv; put the model in eval mode.
+2. **Register a forward hook** on each conv that unfolds its input with the conv's own kernel size, stride, padding and dilation, and accumulates $H \mathrel{+}= X_\text{unf}^\top X_\text{unf}$ over every output position of every calibration image.
+3. **Reshape the weight** to $[C_\text{out},\, C_\text{in} k_h k_w]$ — PyTorch's `weight.flatten(1)`, which matches `nn.Unfold`'s $(c, k_h, k_w)$ order.
+4. **Run GPTQ** with groups along that axis (or per channel, if the target runtime is per-channel), act-order optional.
+5. **Process layers in order**, feeding each layer the outputs of the already-quantized layers before it.
+6. **Reshape back** and export — per-channel INT8/INT4 for a CNN runtime; grouped formats only if a kernel exists.
+
+```python
+# no-run — Hessian accumulation for a Conv2d, as in GPTQ's reference implementation
+import torch, torch.nn as nn
+class ConvHessian:
+    def __init__(self, conv):
+        self.conv, self.H, self.n = conv, 0, 0
+        self.unfold = nn.Unfold(conv.kernel_size, dilation=conv.dilation, padding=conv.padding, stride=conv.stride)
+    def __call__(self, module, inp, out):
+        x = self.unfold(inp[0].float())                          # [B, C_in*kh*kw, positions]
+        x = x.permute(1, 0, 2).flatten(1)                        # [C_in*kh*kw, B*positions]: one column per patch
+        self.H = self.H * (self.n / (self.n + x.shape[1])) + 2 * (x @ x.T) / (self.n + x.shape[1]); self.n += x.shape[1]
+hooks = {name: ConvHessian(m) for name, m in model.named_modules() if isinstance(m, nn.Conv2d) and m.groups == 1}
+handles = [m.register_forward_hook(hooks[n]) for n, m in model.named_modules() if n in hooks]
+for img, _ in calib_loader: model(img)                           # 32–128 images usually suffice
+# then, per layer: W = conv.weight.flatten(1); Q = gptq(W, hooks[name].H, bits=4, group=...); conv.weight.data = Q.view_as(conv.weight)
+```
+
+The GPTQ reference implementation includes exactly this unfolding for `Conv2d` layers, because its predecessor (OBC) was evaluated on ResNets and YOLO. Published evidence beyond that is thin: OBC reported strong ResNet and YOLOv5 results for its exact OBS quantizer; ViT PTQ work borrows Hessian- and reconstruction-based ideas routinely ([Chapter 21](./21_vision_transformers.md)); and the AWQ authors argue for its generality chiefly through multimodal and instruction-tuned language models. **Systematic head-to-head comparisons of GPTQ or AWQ against AdaRound/BRECQ on modern CNNs are scarce** — treat the measurements above as mechanism checks, not benchmark results.
+
+### What to expect
+
+- **INT8 per-channel:** RTN with good calibration is already near-lossless for most CNNs; GPTQ has little to add.
+- **INT4 weights:** GPTQ's gain is large when the layer's input patches are correlated (natural images are); comparable to AdaRound in mechanism (both minimize layer output error), cheaper per layer, without AdaRound's learned rounding.
+- **Depthwise layers:** GPTQ helps within each 9-weight row, but leave them at 8 bits unless measured otherwise — they are a tiny fraction of parameters.
+- **Activations:** SmoothQuant and rotation transfer poorly; calibration and per-channel weights (Chapter 18) remain the CNN tools.
 
 <div class="rung" data-r="5" data-t="Part 5 — the decision table"></div>
 
