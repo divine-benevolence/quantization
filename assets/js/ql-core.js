@@ -646,15 +646,36 @@
 
   // ============================================================ memory ==
   var MODELS = {
-    'llama31-8b': { name: 'Llama-3.1-8B', P: 8.03, L: 32, H: 32, KV: 8, hd: 128, d: 4096 },
-    'qwen3-8b': { name: 'Qwen3-8B', P: 8.19, L: 36, H: 32, KV: 8, hd: 128, d: 4096 },
-    'qwen3-32b': { name: 'Qwen3-32B', P: 32.8, L: 64, H: 64, KV: 8, hd: 128, d: 5120 },
-    'llama31-70b': { name: 'Llama-3.1-70B', P: 70.6, L: 80, H: 64, KV: 8, hd: 128, d: 8192 },
-    'llama31-405b': { name: 'Llama-3.1-405B', P: 405.9, L: 126, H: 128, KV: 8, hd: 128, d: 16384 },
+    'llama31-8b': { name: 'Llama-3.1-8B', P: 8.03, V: 128256, L: 32, H: 32, KV: 8, hd: 128, d: 4096 },
+    'qwen3-8b': { name: 'Qwen3-8B', P: 8.19, V: 151936, L: 36, H: 32, KV: 8, hd: 128, d: 4096 },
+    'qwen3-32b': { name: 'Qwen3-32B', P: 32.8, V: 151936, L: 64, H: 64, KV: 8, hd: 128, d: 5120 },
+    'llama31-70b': { name: 'Llama-3.1-70B', P: 70.6, V: 128256, L: 80, H: 64, KV: 8, hd: 128, d: 8192 },
+    'llama31-405b': { name: 'Llama-3.1-405B', P: 405.9, V: 128256, L: 126, H: 128, KV: 8, hd: 128, d: 16384 },
     'gptoss-120b': { name: 'gpt-oss-120b (MoE, 5.1B active)', P: 116.8, L: 36, H: 64, KV: 8, hd: 64, d: 2880, active: 5.1 },
     'dsv3': { name: 'DeepSeek-V3 (MoE, MLA, 37B active)', P: 671, L: 61, mla: 576, d: 7168, active: 37 }
   };
   Q.MODELS = MODELS;
+  /** Serving formats for dense models: weight bits/param (metadata included), compute path, path efficiency. */
+  Q.SERVE_FMT = {
+    bf16: { n: 'BF16', wb: 16, m: 'bf16', eta: 1 },
+    fp8: { n: 'FP8 W8A8', wb: 8, m: 'fp8', eta: 1 },
+    int8: { n: 'INT8 W8A8', wb: 8, m: 'int8', eta: 1 },
+    w4a16: { n: 'W4A16 g128', wb: 4.25, m: 'bf16', eta: 0.85 },
+    nvfp4: { n: 'NVFP4 W4A4', wb: 4.5, m: 'fp4', eta: 1 }
+  };
+  /** Capacity and decode throughput of a dense model on n GPUs (tensor parallel, communication ignored).
+      Embedding and lm_head stay BF16; KV budget = mem·(util − reserve) − weights; a decode step reads every weight once and B contexts of KV. */
+  Q.servePlan = function (mk, hk, fk, kvBits, ctx, nGpu, opt) {
+    opt = opt || {}; var m = MODELS[mk], h = HW[hk], f = Q.SERVE_FMT[fk], n = nGpu || 1, util = opt.util || 0.9, reserve = opt.reserve == null ? 0.04 : opt.reserve, cap = opt.maxSeqs || 256;
+    var mt = f.m, eta = f.eta, note = '';
+    if (!h.peak[mt]) { if (fk === 'fp8' || fk === 'int8') { mt = 'bf16'; eta = 0.85; note = 'no native ' + fk.toUpperCase() + ' math: runs as W8A16'; } else return { fits: false, native: false, note: 'no native kernel on this GPU' }; }
+    var Pe = 2 * m.V * m.d / 1e9, w = ((m.P - Pe) * f.wb + Pe * 16) / 8, kvBudget = h.mem * n * (util - reserve) - w;
+    if (kvBudget <= 0) return { fits: false, native: true, w: w, kv: kvBudget, note: 'weights do not fit' };
+    var kvTok = 2 * m.L * m.KV * m.hd * kvBits / 8, seqs = Math.min(cap, Math.floor(kvBudget * 1e9 / (kvTok * ctx)));
+    var bw = h.bw * n * 1e12, pk = h.peak[mt] * n * 1e12 * eta;
+    function step(B) { return Math.max(w * 1e9 / bw, 2 * m.P * 1e9 * B / pk) + B * ctx * kvTok / bw; }
+    return { fits: true, native: true, w: w, kv: kvBudget, kvTok: kvTok, seqs: seqs, step: step, b1: 1 / step(1), agg: seqs ? seqs / step(seqs) : 0, note: note };
+  };
   /** Bytes of KV cache per token. MLA stores one compressed latent (rank 512 + 64 RoPE dims) per layer. */
   Q.kvBytesPerToken = function (m, kvBits) { var b = kvBits / 8; return m.mla ? m.L * m.mla * b : 2 * m.L * m.KV * m.hd * b; };
   /** Serving memory in GB: weights + KV + an activation/workspace allowance. */
