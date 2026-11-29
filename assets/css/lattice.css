@@ -416,6 +416,15 @@ mjx-container { color: var(--ink); }
 .mapping .m-t { color: var(--ink-2); background: var(--bg); align-self: stretch; display: flex; align-items: center; }
 .mapping .m-t code { font-size: .8em; }
 .mapping > div.m-h > * { font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); font-weight: 400; padding-top: .45rem; padding-bottom: .45rem; }
+/* spec sheet: one toolchain (or tool) described by the same fields every time */
+.spec { --c: var(--ink-3); display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); margin: 1.1rem 0 1.7rem; border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: var(--r); background: var(--surface); font-family: var(--f-ui); font-size: .86rem; line-height: 1.5; overflow: hidden; }
+.spec.c1 { --c: var(--c1); } .spec.c2 { --c: var(--c2); } .spec.c3 { --c: var(--c3); } .spec.c4 { --c: var(--c4); } .spec.c5 { --c: var(--c5); } .spec.c6 { --c: var(--c6); }
+.spec > dt { margin: 0; padding: .55rem .8rem; border-bottom: 1px solid var(--rule); background: var(--bg); font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--c); }
+.spec > dd { margin: 0; padding: .5rem .85rem; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+.spec > dt:nth-last-of-type(1), .spec > dd:nth-last-of-type(1) { border-bottom: 0; }
+.spec > dd code { font-size: .8em; }
+.spec > dd ul { margin: 0; padding-left: 1.1rem; }
+.recipe-steps { margin: .2rem 0; padding-left: 1.3rem; font-size: .88rem; line-height: 1.55; }
 
 /* ------------------------------------------------------------- plates -- */
 .plate { margin: 2rem 0; padding: 1.2rem 1.25rem 1rem; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); counter-increment: fig; }
@@ -788,6 +797,8 @@ a.le:hover { transform: translateY(-2px); border-color: var(--rc); }
   .page { padding-left: 1rem; padding-right: 1rem; }
   .mapping > div { grid-template-columns: 1fr; }
   .mapping .m-a { display: none; }
+  .spec { grid-template-columns: 1fr; }
+  .spec > dt { border-bottom: 0; padding-bottom: .15rem; }
 }
 @media (max-width: 480px) { .bar-home { display: none; } }
 @media print {
