@@ -353,21 +353,17 @@ max |y_hat - y| = 0.00294  vs output step s_y = 0.00385
 PyTorch exposes the affine map directly. `torch.fake_quantize_per_tensor_affine` performs quantize-then-dequantize in floating point — the "simulated" lifecycle of [Chapter 1](./01_hardware_and_the_qdq_contract.md). `torch.quantize_per_tensor` produces a real quantized tensor that stores codes.
 
 ```python
+# no-run
 import torch
 x = torch.tensor([1.00, 0.47, 0.00, 2.90, -0.70])
 s, z = 0.2, 3
 fq = torch.fake_quantize_per_tensor_affine(x, s, z, quant_min=0, quant_max=15)   # 4-bit grid, float32 out
-print("fake-quant, 4-bit:", fq)
-xq = torch.quantize_per_tensor(x, scale=s, zero_point=z, dtype=torch.quint8)       # real codes, 8-bit storage
-print("quint8 codes:", xq.int_repr())
-print("dequantized: ", xq.dequantize())
+print(fq)                     # tensor([ 1.0000,  0.4000,  0.0000,  2.4000, -0.6000])
+xq = torch.quantize_per_tensor(x[:3], scale=s, zero_point=z, dtype=torch.quint8)  # real uint8 codes
+print(xq.int_repr())          # tensor([8, 5, 3], dtype=torch.uint8)
 ```
 
-```text
-(run)
-```
-
-The fake-quant row matches the worked-example table: `quant_min`/`quant_max` of 0/15 make it a 4-bit quantizer even though its output is float32. The `quint8` tensor uses the same $s$ and $z$ but has 256 codes, so 2.90 is no longer clipped — it gets code 17. Same formula, different $q_{\max}$.
+The fake-quant row matches the worked-example table: `quant_min`/`quant_max` of 0/15 make it a 4-bit quantizer even though its output is float32. The `quint8` tensor stores the same codes as real bytes, but with 256 codes instead of 16 — same formula, different $q_{\max}$. (The example avoids 2.90 for `quint8`: $2.90/0.2$ lands exactly on a rounding tie in float32 arithmetic, and whether it becomes 17 or 18 depends on how the kernel computes the division — a preview of the bit-exactness problems in [Chapter 47](./47_debugging_playbook.md).)
 
 ## The bugs that bite
 

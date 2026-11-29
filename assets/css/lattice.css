@@ -475,6 +475,19 @@ mjx-container { color: var(--ink); }
 .bits i.e { background: color-mix(in oklab, var(--c1) 20%, var(--surface)); }
 .bits i.m { background: color-mix(in oklab, var(--c2) 20%, var(--surface)); }
 .bits i.x { background: color-mix(in oklab, var(--c4) 24%, var(--surface)); }
+/* rows of per-bit cells for format layouts */
+.bitrows { margin: 1.4rem 0; padding: .8rem 1rem; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); }
+.bitrow { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin: .32rem 0; font-family: var(--f-mono); font-size: .68rem; color: var(--ink-3); }
+.bitrow .bn { width: 7.4rem; flex: none; font-family: var(--f-ui); font-weight: 650; font-size: .82rem; color: var(--ink); }
+.bitrow .bits i { width: .82rem; height: 1.2rem; font-size: .5rem; }
+.bits i.v { background: color-mix(in oklab, var(--c3) 20%, var(--surface)); }
+.bitlegend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .6rem; font-family: var(--f-ui); font-size: .74rem; color: var(--ink-3); }
+.bitlegend span::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .35rem; vertical-align: -.08rem; border: 1px solid var(--rule-2); }
+.bitlegend .s::before { background: color-mix(in oklab, var(--c5) 30%, var(--surface)); }
+.bitlegend .e::before { background: color-mix(in oklab, var(--c1) 30%, var(--surface)); }
+.bitlegend .m::before { background: color-mix(in oklab, var(--c2) 30%, var(--surface)); }
+.bitlegend .x::before { background: color-mix(in oklab, var(--c4) 34%, var(--surface)); }
+.bitlegend .v::before { background: color-mix(in oklab, var(--c3) 30%, var(--surface)); }
 /* method fact block (a markdown table with an empty header row) */
 .table-wrap.fact { border-top: 3px solid var(--ink); border-radius: 4px 4px var(--r) var(--r); }
 .table-wrap.fact thead { display: none; }
