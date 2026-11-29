@@ -102,8 +102,50 @@
     }
   });
 
+  // ------------------------------------------------------------ unpack
+  QL.lab('unpack', {
+    title: 'From nibbles to FP16 in three instructions',
+    wide: true,
+    controls: [
+      { k: 'vals', t: 'text', l: 'eight 4-bit codes, by output column', v: '3, 15, 0, 8, 12, 1, 7, 10' },
+      { k: 'order', t: 'seg', l: 'pack order', o: [['awq', 'AWQ (interleaved)'], ['seq', 'sequential']], v: 'awq' },
+      { k: 'step', t: 'seg', l: 'shift i (pair i)', o: [['0', '0'], ['1', '1'], ['2', '2'], ['3', '3']], v: '0' },
+      { k: 'z', t: 'range', l: 'zero-point z', min: 0, max: 15, v: 8 },
+      { k: 's', t: 'range', l: 'scale s', min: 0.001, max: 0.05, step: 0.001, v: 0.012 }
+    ],
+    tries: [{ t: 'Step through i = 0…3: each shift yields two consecutive columns', s: { order: 'awq', step: '1' } }, { t: 'Sequential packing: the same trick yields columns 1 and 5 — a permute is needed', s: { order: 'seq', step: '1' } }],
+    render: function (s, ctx) {
+      var v = String(s.vals).split(/[ ,;]+/).map(function (x) { return Math.max(0, Math.min(15, parseInt(x, 10) || 0)); }).slice(0, 8); while (v.length < 8) v.push(0);
+      var pos = s.order === 'awq' ? [0, 4, 1, 5, 2, 6, 3, 7] : [0, 1, 2, 3, 4, 5, 6, 7], colAt = [], word = 0, i = +s.step, j;
+      for (j = 0; j < 8; j++) { word = (word | (v[j] << (4 * pos[j]))) >>> 0; colAt[pos[j]] = j; }
+      var sh = word >>> (4 * i), masked = (sh & 0x000F000F) >>> 0, magic = (masked | 0x64006400) >>> 0, lo = magic & 0xFFFF, hi = magic >>> 16;
+      var cLo = colAt[i], cHi = colAt[i + 4], hLo = QC.fromHalf(lo), hHi = QC.fromHalf(hi), z = +s.z, sc = +s.s;
+      var W = ctx.W(360, 1000), lm = 150, cw = (W - lm - 10) / 32, rowH = 42, svg = '', COLS = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'fac', 'fi'];
+      function row(r, val, label, owner, keep, note) {
+        var Y = 16 + r * rowH; svg += K.text(lm - 10, Y + 17, label, 'k-txt', 'end');
+        for (var b = 31; b >= 0; b--) {
+          var X = lm + (31 - b) * cw, bit = (val >>> b) & 1, nib = b >> 2, own = owner ? owner(b) : null, on = keep ? keep(b) : true;
+          svg += K.rect(X + 0.5, Y, cw - 1, 24, own == null ? 'k-ink4' : COLS[own], K.op(on ? (bit ? 0.85 : 0.22) : 0.06)) + K.text(X + cw / 2, Y + 16, String(bit), on ? 'k-lab' : 'k-lab', 'middle', on ? '' : ' fill-opacity="0.35"');
+          if (b % 16 === 0 && b) svg += K.line(X, Y - 3, X, Y + 27, 'ln si3');
+        }
+        if (note) svg += K.text(W - 6, Y - 4, note, 'k-lab', 'end');
+      }
+      var own0 = function (b) { return colAt[b >> 2]; };
+      row(0, word, 'packed int32', own0, null, '0x' + word.toString(16).toUpperCase().padStart(8, '0'));
+      row(1, sh, 'word >> ' + (4 * i), function (b) { return b + 4 * i < 32 ? colAt[(b + 4 * i) >> 2] : null; }, null, 'SHF / SHR');
+      row(2, masked, '& 0x000F000F', function (b) { return b + 4 * i < 32 ? colAt[(b + 4 * i) >> 2] : null; }, function (b) { return (b < 4) || (b >= 16 && b < 20); }, 'one LOP3 does the AND …');
+      row(3, magic, '| 0x64006400', function (b) { return (b < 4) ? cLo : (b >= 16 && b < 20) ? cHi : null; }, null, '… and the OR');
+      var Y5 = 16 + 4 * rowH + 4;
+      svg += K.text(lm - 10, Y5 + 14, 'as FP16 × 2', 'k-txt', 'end') + K.text(lm + 8 * cw, Y5 + 14, 'high half = ' + K.f(hHi, 0) + ' = 1024 + ' + (hHi - 1024) + '  → column ' + cHi, 'k-tit', 'middle') + K.text(lm + 24 * cw, Y5 + 14, 'low half = ' + K.f(hLo, 0) + ' = 1024 + ' + (hLo - 1024) + '  → column ' + cLo, 'k-tit', 'middle');
+      var wHi = (hHi - 1024 - z) * sc, wLo = (hLo - 1024 - z) * sc, Y6 = Y5 + 30;
+      svg += K.text(lm - 10, Y6 + 14, 'HFMA2', 'k-txt', 'end') + K.text(lm + 8 * cw, Y6 + 14, K.f(hHi, 0) + '·s − (1024 + z)·s = ' + K.f(wHi, 4), 'k-lab', 'middle') + K.text(lm + 24 * cw, Y6 + 14, K.f(hLo, 0) + '·s − (1024 + z)·s = ' + K.f(wLo, 4), 'k-lab', 'middle');
+      var consecutive = cHi === cLo + 1;
+      return { html: K.svg(W, Y6 + 26, svg), read: [['pair ' + i + ' columns', '(' + cLo + ', ' + cHi + ')', consecutive ? 'good' : 'bad'], ['dequantized', K.f(wLo, 4) + ', ' + K.f(wHi, 4)], ['instructions per 2 weights', i ? 'shift + LOP3 + HFMA2' : 'LOP3 + HFMA2'], ['naive path', '5 ops per weight']], note: 'OR-ing a 4-bit code into the low mantissa bits of 0x6400 (FP16 1024.0) produces the FP16 number 1024 + q exactly, because FP16 spacing between 1024 and 2048 is 1. A single LOP3 does the AND and the OR on both 16-bit halves at once, and one HFMA2 with the precomputed constant −(1024 + z)·s finishes the dequantization. With AWQ’s interleaved order each shift yields two <b>consecutive</b> columns, the layout an FP16x2 MMA fragment wants; with sequential order the pair is (i, i + 4) and needs a byte permute (Chapter 41).' };
+    }
+  });
+
   // --------------------------------------------------------- toolchain
-  var TC_KIND = { relu: 'post-ReLU conv input', silu: 'post-SiLU input', ln: 'LayerNorm output, 4 outlier channels' };
+  var TC_KIND ={ relu: 'post-ReLU conv input', silu: 'post-SiLU input', ln: 'LayerNorm output, 4 outlier channels' };
   QL.lab('toolchain', {
     title: 'One layer, fifteen toolchains',
     wide: true,

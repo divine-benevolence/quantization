@@ -115,6 +115,11 @@ check('ch40 70B NVFP4 on B200, FP8 KV: 166 sequences, 8616 tok/s', (r => r.seqs 
 check('ch40 8B FP8 on RTX 4090, FP8 KV: 43 sequences, 107.8 tok/s at batch 1', (r => r.seqs === 43 && near(r.b1, 107.8, 0.06))(sp('llama31-8b', 'rtx4090', 'fp8', 8)));
 check('ch40 NVFP4 has no native kernel on H100', sp('llama31-70b', 'h100', 'nvfp4', 16).native === false);
 
+// Chapter 41 — kernels
+check('ch41 magic number: FP16 bits 0x6400|q decode to 1024 + q for all q', [...Array(16).keys()].every(q => Q.fromHalf(0x6400 | q) === 1024 + q));
+const spd = M => Q.gemmTime(M, 8192, 8192, 16, 2, 989, 3.35, 1).t / Q.gemmTime(M, 8192, 8192, 4.25, 2, 989, 3.35, 0.85).t;
+check('ch41 W4A16 on H100: 3.76x at M=1, 2.02x at 128, 1.04x at 256, 0.85x at 4096', near(spd(1), 3.76, 0.005) && near(spd(128), 2.02, 0.005) && near(spd(256), 1.04, 0.005) && near(spd(4096), 0.85, 0.001), [spd(1), spd(128), spd(256), spd(4096)]);
+
 // Registry: every lab in _data/labs.yml is registered in JS, and every lab used in a chapter exists
 const root = path.join(__dirname, '..');
 const js = fs.readdirSync(path.join(root, 'assets/js')).filter(f => /^ql-labs-/.test(f)).map(f => fs.readFileSync(path.join(root, 'assets/js', f), 'utf8')).join('\n');
