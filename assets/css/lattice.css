@@ -734,6 +734,7 @@ details.check > :not(summary) { margin: 0; padding: 0 .95rem .85rem 3rem; font-s
 .le b { font-size: .9rem; color: var(--ink); }
 .le span { font-size: .74rem; color: var(--ink-3); line-height: 1.4; }
 .le .lm-k { font-size: .58rem; }
+.ladder-explain .rung-0 { --i: 0; } .ladder-explain .rung-1 { --i: 1; } .ladder-explain .rung-2 { --i: 2; } .ladder-explain .rung-3 { --i: 3; } .ladder-explain .rung-4 { --i: 4; } .ladder-explain .rung-5 { --i: 5; }
 @media (max-width: 760px) { .ladder-explain { grid-template-columns: repeat(2, minmax(0, 1fr)); } .le { min-height: 0; } }
 .parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .75rem; }
 .part { padding: .9rem 1rem 1rem; border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); font-family: var(--f-ui); }
