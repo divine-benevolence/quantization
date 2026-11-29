@@ -686,7 +686,7 @@
     ],
     tries: [{ t: 'One rare 20σ outlier: min–max loses ~20 dB at INT8', s: { dist: 'outlier', bits: 8, frac: 0.001, mag: 20 } }, { t: 'At 4 bits even the Gaussian wants clipping', s: { dist: 'gauss', bits: 4 } }, { t: 'Post-ReLU: a spike at zero, a long right tail', s: { dist: 'relu', bits: 8 } }],
     render: function (s, ctx) {
-      var xs = ctx.memo('c' + s.dist + s.seed + s.frac + s.mag, function () { return QC.sample(s.dist, 40000, s.seed, { frac: s.frac, mag: s.mag }); });
+      var xs = ctx.memo('c' + s.dist + s.seed + s.frac + s.mag, function () { return QC.sample(s.dist, 24000, s.seed, { frac: s.frac, mag: s.mag }); });
       var meth = [['minmax', 'min–max', 's3'], ['pct', 'percentile ' + s.p, 's4'], ['mse', 'MSE', 's2'], ['cos', 'cosine', 's6'], ['kl', 'KL (TensorRT)', 's1'], ['aciq', 'ACIQ', 's5']], res = [];
       meth.forEach(function (m) { var c = ctx.memo('t' + m[0] + s.dist + s.seed + s.frac + s.mag + s.bits + s.p, function () { return QC.calibrate(xs, m[0], s.bits, { p: +s.p }); }); var xh = QC.qSymArr(xs, c, s.bits), cl = 0; for (var i = 0; i < xs.length; i++) if (Math.abs(xs[i]) > c) cl++; res.push({ m: m, c: c, sq: QC.sqnrDb(xs, xh), cl: cl / xs.length }); });
       var mx = QC.absmax(xs), W = ctx.W(340, 860), H = 240, fr = frame(W, H, { l: 40, b: 30 }), m2 = fr.m, nb = 160, ab = Array.prototype.map.call(xs, Math.abs), hb = K.bins(ab, nb, 0, mx), hm = Math.max.apply(null, hb);
@@ -735,7 +735,7 @@
     controls: [{ k: 'dist', t: 'select', l: 'data', o: LV.filter(function (d) { return ['gauss', 'laplace', 'heavy', 'outlier'].indexOf(d[0]) !== -1; }), v: 'heavy' }, { k: 'bits', t: 'range', l: 'bits', min: 4, max: 8, v: 8 }, { k: 'per', t: 'seg', l: 'values per sample', o: [['64', '64'], ['256', '256'], ['2048', '2048']], v: '256' }],
     tries: [{ t: 'Heavy tails: min–max keeps growing as you add data', s: { dist: 'heavy' } }, { t: 'Gaussian: everything converges fast', s: { dist: 'gauss' } }],
     render: function (s, ctx) {
-      var per = +s.per, Ns = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512], reps = 16, test = ctx.memo('te' + s.dist + s.seed, function () { return QC.sample(s.dist, 40000, s.seed + 1000); });
+      var per = +s.per, Ns = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512], reps = 10, test = ctx.memo('te' + s.dist + s.seed, function () { return QC.sample(s.dist, 40000, s.seed + 1000); });
       var meths = [['minmax', 'min–max', 's3'], ['pct', 'p99.99', 's4'], ['mse', 'MSE', 's2'], ['meanmax', 'mean of per-sample max', 's6']];
       var out = ctx.memo('cs' + s.dist + s.seed + s.bits + per, function () {
         var res = {}; meths.forEach(function (m) { res[m[0]] = Ns.map(function () { return []; }); });
@@ -746,7 +746,7 @@
             meths.forEach(function (m) {
               var c;
               if (m[0] === 'meanmax') { var bs = []; for (var b = 0; b < n; b++) bs.push(sub.subarray(b * per, (b + 1) * per)); c = QC.batchRange(bs, 'mean'); }
-              else c = QC.calibrate(sub.length > 20000 && m[0] === 'mse' ? sub.subarray(0, 20000) : sub, m[0], s.bits, { p: 99.99 });
+              else c = QC.calibrate(sub.length > 8192 && m[0] === 'mse' ? sub.subarray(0, 8192) : sub, m[0], s.bits, { p: 99.99, grid: 60 });
               res[m[0]][ni].push(QC.sqnrDb(test, QC.qSymArr(test, c, s.bits)));
             });
           });
