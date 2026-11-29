@@ -107,6 +107,14 @@ check('ch39 OpenVINO performance = LiteRT on ReLU (unsigned), = TensorRT on SiLU
 check('ch39 per_channel=False costs > 8 dB on BN-folded weights', tR.ortpc.out - tR.ort.out > 8, [tR.ortpc.out, tR.ort.out]);
 check('ch39 LN outliers: 8-bit integer schemes within 1 dB, A16W8 > 10 dB better', Math.abs(tL.trt.out - tL.litert.out) < 1 && tL.qnn16.out - tL.litert.out > 10, [tL.trt.out, tL.litert.out, tL.qnn16.out]);
 
+// Chapter 40 — serving planner (numbers printed by serve.py in the chapter)
+const sp = (m, h, f, kv) => Q.servePlan(m, h, f, kv, 4096, 1);
+check('ch40 70B W4A16 on H100, FP8 KV: 42 sequences, 2046 tok/s', (r => r.seqs === 42 && near(r.agg, 2046, 1))(sp('llama31-70b', 'h100', 'w4a16', 8)), sp('llama31-70b', 'h100', 'w4a16', 8).agg);
+check('ch40 70B FP8 does not fit one H100 or A100', !sp('llama31-70b', 'h100', 'fp8', 16).fits && !sp('llama31-70b', 'a100', 'fp8', 16).fits);
+check('ch40 70B NVFP4 on B200, FP8 KV: 166 sequences, 8616 tok/s', (r => r.seqs === 166 && near(r.agg, 8616, 1))(sp('llama31-70b', 'b200', 'nvfp4', 8)));
+check('ch40 8B FP8 on RTX 4090, FP8 KV: 43 sequences, 107.8 tok/s at batch 1', (r => r.seqs === 43 && near(r.b1, 107.8, 0.06))(sp('llama31-8b', 'rtx4090', 'fp8', 8)));
+check('ch40 NVFP4 has no native kernel on H100', sp('llama31-70b', 'h100', 'nvfp4', 16).native === false);
+
 // Registry: every lab in _data/labs.yml is registered in JS, and every lab used in a chapter exists
 const root = path.join(__dirname, '..');
 const js = fs.readdirSync(path.join(root, 'assets/js')).filter(f => /^ql-labs-/.test(f)).map(f => fs.readFileSync(path.join(root, 'assets/js', f), 'utf8')).join('\n');

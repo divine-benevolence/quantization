@@ -160,6 +160,59 @@
     }
   });
 
+  // ---------------------------------------------------------- servefit
+  var SF_COL = { bf16: 's5', fp8: 's1', int8: 's4', w4a16: 's2', nvfp4: 's6' }, SF_FILL = { bf16: 'f5', fp8: 'f1', int8: 'f4', w4a16: 'f2', nvfp4: 'f6' };
+  QL.lab('servefit', {
+    title: 'What fits, and how fast does it serve?',
+    wide: true,
+    controls: [
+      { k: 'model', t: 'select', l: 'model (dense)', o: ['llama31-8b', 'qwen3-8b', 'qwen3-32b', 'llama31-70b', 'llama31-405b'].map(function (k) { return [k, QC.MODELS[k].name]; }), v: 'llama31-70b' },
+      { k: 'hw', t: 'select', l: 'GPU', o: ['rtx4090', 'l4', 'a100', 'h100', 'h200', 'b200'].map(function (k) { return [k, QC.HW[k].name + ' (' + QC.HW[k].mem + ' GB)']; }), v: 'h100' },
+      { k: 'n', t: 'seg', l: 'GPUs (tensor parallel)', o: [['1', '1'], ['2', '2'], ['4', '4'], ['8', '8']], v: '1' },
+      { k: 'kv', t: 'seg', l: 'KV cache', o: [['16', 'BF16'], ['8', 'FP8 / INT8'], ['4', '4-bit']], v: '16' },
+      { k: 'ctx', t: 'seg', l: 'tokens per sequence', o: [['1024', '1K'], ['4096', '4K'], ['16384', '16K'], ['65536', '64K']], v: '4096' },
+      { k: 'f', t: 'seg', l: 'read out', o: [['bf16', 'BF16'], ['fp8', 'FP8'], ['int8', 'INT8'], ['w4a16', 'W4A16'], ['nvfp4', 'NVFP4']], v: 'w4a16' }
+    ],
+    presets: [{ n: '70B on one H100', s: { model: 'llama31-70b', hw: 'h100', n: '1' } }, { n: '70B on one B200', s: { model: 'llama31-70b', hw: 'b200', n: '1', f: 'nvfp4' } }, { n: '8B on an RTX 4090', s: { model: 'llama31-8b', hw: 'rtx4090', n: '1' } }, { n: '405B on 8× H100', s: { model: 'llama31-405b', hw: 'h100', n: '8', f: 'fp8' } }],
+    tries: [{ t: 'One H100, 70B: only W4A16 leaves room for a KV cache', s: { model: 'llama31-70b', hw: 'h100', n: '1', kv: '16' } }, { t: 'Now make the KV cache FP8: twice the sequences', s: { model: 'llama31-70b', hw: 'h100', n: '1', kv: '8' } }, { t: 'B200: NVFP4 keeps W4A16’s capacity and adds FP4 math', s: { model: 'llama31-70b', hw: 'b200', n: '1', kv: '8', f: 'nvfp4' } }, { t: 'Long context: at 64K tokens the KV cache, not the weights, sets the batch', s: { model: 'llama31-8b', hw: 'h100', ctx: '65536', kv: '16' } }],
+    render: function (s, ctx) {
+      var keys = ['bf16', 'fp8', 'int8', 'w4a16', 'nvfp4'], n = +s.n, plans = {};
+      keys.forEach(function (k) { plans[k] = QC.servePlan(s.model, s.hw, k, +s.kv, +s.ctx, n); });
+      var W = ctx.W(340, 1100), H = 290, m = frame(W, H, { l: 56, r: 18, t: 40 }), x = K.log(1, 256, m.l, W - m.r, 2), ymax = 1;
+      keys.forEach(function (k) { var p = plans[k]; if (p.fits && p.seqs) ymax = Math.max(ymax, p.agg); });
+      var y = K.log(Math.max(1, ymax / 2000), ymax * 1.6, H - m.b, m.t, 10), svg = K.axes({ x: x, y: y, w: W, h: H, m: m, xf: function (v) { return String(v); }, yf: function (v) { return v >= 1000 ? K.f(v / 1000, 1) + 'k' : String(Math.round(v)); }, xl: 'concurrent sequences', yl: 'decode tokens/s, all sequences' });
+      var leg = [];
+      keys.forEach(function (k) {
+        var p = plans[k], nm = QC.SERVE_FMT[k].n;
+        if (!p.fits || !p.seqs) { leg.push({ t: nm + (p.native === false ? ': no kernel' : p.fits ? ': no room for KV' : ': does not fit'), c: SF_COL[k], dash: 1 }); return; }
+        var pts = []; for (var e = 0; e <= Math.log2(p.seqs) + 1e-9; e += 0.125) { var B = Math.min(p.seqs, Math.pow(2, e)); pts.push([x(B), y(B / p.step(B))]); }
+        pts.push([x(p.seqs), y(p.agg)]);
+        svg += K.path(pts, 'ln ' + SF_COL[k] + (k === s.f ? ' bold' : '')) + K.circle(x(p.seqs), y(p.agg), k === s.f ? 5 : 3.5, SF_FILL[k]);
+        if (k === s.f) svg += K.text(x(p.seqs) + (p.seqs > 128 ? -8 : 8), y(p.agg) + 14, (p.seqs >= 256 ? 'scheduler cap: ' : 'KV full: ') + p.seqs + ' sequences', 'k-lab', p.seqs > 128 ? 'end' : 'start');
+        leg.push({ t: nm, c: SF_COL[k] });
+      });
+      svg += K.legend(leg, m.l, 14);
+      // memory bars
+      var Hb = keys.length * 22 + 40, usable = QC.HW[s.hw].mem * n, lm = 96, xb = K.lin(0, usable, lm, W - 20), sb = K.text(lm, 12, 'memory of ' + n + ' × ' + QC.HW[s.hw].name + ' (' + usable + ' GB): weights, KV budget, reserve', 'k-tit');
+      keys.forEach(function (k, i) {
+        var p = plans[k], Y = 22 + i * 22, sel = k === s.f;
+        sb += K.text(lm - 8, Y + 12, QC.SERVE_FMT[k].n, sel ? 'k-tit' : 'k-txt', 'end');
+        if (p.native === false) { sb += K.text(lm, Y + 12, 'no native kernel on this GPU', 'k-lab'); return; }
+        var ww = Math.min(p.w, usable * 1.0);
+        sb += K.rect(lm, Y + 2, xb(ww) - lm, 14, 'f2', K.op(sel ? 0.9 : 0.5));
+        if (p.fits) sb += K.rect(xb(p.w), Y + 2, xb(p.w + p.kv) - xb(p.w), 14, 'f3', K.op(sel ? 0.55 : 0.3)) + K.rect(xb(p.w + p.kv), Y + 2, xb(usable) - xb(p.w + p.kv), 14, 'k-ink4', K.op(0.15));
+        else sb += K.text(xb(ww) - 4, Y + 12, K.f(p.w, 0) + ' GB > ' + K.f(usable * 0.86, 0) + ' GB usable', 'k-lab', 'end');
+      });
+      sb += K.line(xb(usable * 0.86), 18, xb(usable * 0.86), Hb - 16, 'ln sb dash') + K.legend([{ t: 'weights', c: 'f2', box: 1 }, { t: 'KV budget', c: 'f3', box: 1 }, { t: 'reserve + headroom', c: 'k-ink4', box: 1 }, { t: 'usable limit (86%)', c: 'sb', dash: 1 }], lm, Hb - 4);
+      var p = plans[s.f], read;
+      if (p.native === false) read = [['format', QC.SERVE_FMT[s.f].n], ['status', 'no native kernel on ' + QC.HW[s.hw].name, 'bad']];
+      else if (!p.fits) read = [['weights', K.f(p.w, 1) + ' GB'], ['status', 'does not fit — ' + K.f(-p.kv, 1) + ' GB short', 'bad']];
+      else read = [['weights', K.f(p.w, 1) + ' GB'], ['KV budget', K.f(p.kv, 1) + ' GB'], ['KV per sequence', K.f(p.kvTok * s.ctx / 1e9, 2) + ' GB'], ['max sequences', String(p.seqs), p.seqs ? '' : 'bad'], ['tok/s at batch 1', K.f(p.b1, 1)], ['tok/s at max batch', p.seqs ? K.f(p.agg, 0) : '—', 'acc']];
+      if (p.note && p.fits) read.push(['note', p.note]);
+      return { html: K.svg(W, H, svg) + K.svg(W, Hb, sb), read: read, note: 'A roofline upper bound for decode, not a benchmark: every step reads all weights once plus each sequence’s KV cache, and compute runs at the format’s tensor-core peak (W4A16 at 85% of BF16, the mixed-input penalty). Embeddings and lm_head stay BF16; 90% of memory is usable, minus 4% for activations and CUDA graphs; tensor parallelism is treated as free. Quantization buys batch-1 speed through fewer bytes, and aggregate throughput mostly through room for more sequences (Chapter 40).' };
+    }
+  });
+
   // ------------------------------------------------------------ w4a16
   QL.lab('w4a16', {
     title: 'When does W4A16 stop helping? The batch-size crossover',
