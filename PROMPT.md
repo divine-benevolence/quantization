@@ -1,5 +1,6 @@
 ---
 title: "Authoring Prompt — How This Book Is Written"
+description: "The specification every page of this book is written to: role and voice, research protocol, notation, the six-rung page standard, the component vocabulary, runnable experiments and labs, the chapter manifest, and the checks a page must pass."
 ---
 
 [← Back to Table of Contents](./README.md)
@@ -167,156 +168,109 @@ chapter rather than re-explaining it:
 
 ---
 
-## 4. House style contract
+## 4. The page standard
 
-### 4.1 Chapter skeleton
+### 4.1 Chapter skeleton: six rungs
 
-Every chapter file follows this exactly:
+Every chapter climbs the same **depth ladder**. A reader can stop at any rung and leave with something true; the toolbar's rung control hides the rungs above a chosen depth.
 
-```markdown
+| Rung | Name | Contents |
+|:---:|---|---|
+| 0 | Story | The idea as you would tell a six-year-old: one analogy, no jargon, no math |
+| 1 | Picture | The map: diagrams, cards, flows, and the chapter's lab |
+| 2 | Mechanism | How it works, with real tools and real API names |
+| 3 | Derivation | The math, and a runnable experiment whose printed numbers the text quotes |
+| 4 | Practice | Recipes, decision tables, pitfalls |
+| 5 | Frontier | What is unsolved; one open question |
+
+````markdown
 ---
 title: "Chapter NN — Title In Title Case"
+description: "One or two sentences: used by search, llms.txt and link previews."
+related:
+  - { id: mo-ptq, why: "One sentence on what the reader finds there." }   # ids from _data/related.yml
 ---
 
 [← Back to Table of Contents](./README.md)
 
 # Chapter NN — Title In Title Case
 
-> *"A one-line epigraph that states the chapter's central tension."*
+> *"An epigraph that states the chapter's central tension."*
 
-## Overview
+<div class="rung" data-r="0" data-t="A short rung title"></div>
 
-Two or three sentences on what this chapter establishes and what it assumes. Then one
-`<div class="diagram">` giving the chapter's map.
+## A heading for the story
 
----
+...  (rungs 1 to 5, each opened by its marker)
 
-## First Major Section
-
-...
-
----
+<div class="rung-end"></div>
 
 ## Key Takeaways
 
-- Five to eight bullets. Each one is a claim the reader should be able to defend, not a summary
-  of what was covered.
+## Check yourself
+
+<details class="check"><summary>Question?</summary><p>Answer.</p></details>
 
 ## References
 
 | Source | Authors / Org, Year | Link | What this chapter takes from it |
 |--------|--------------------|------|--------------------------------|
+````
 
----
+Rules: `title:` matches the `# ` heading; `description:` is required; no `**Next:**` footer (the layout adds the pager); headings under ~60 characters and specific.
 
-**Next:** [Chapter NN+1 — Title](./NN+1_slug.md) — one clause on why it follows.
-```
+### 4.2 Component vocabulary
 
-Rules:
+The stylesheet (`assets/css/lattice.css`) defines a fixed set. **Do not invent class names, and never use inline styles.** Colours are `c1`–`c6` only. Keep each HTML block contiguous (no blank lines inside), and write links inside raw HTML as `./NN_slug.html` — `jekyll-relative-links` rewrites `.md` links only in Markdown syntax.
 
-- Front-matter has `title:` only. The theme's layout default supplies everything else.
-- `---` horizontal rules separate major `##` sections. Not between `###` subsections.
-- Headings are sentence-dense and specific: `### Why act-order matters below 4 bits`, not
-  `### More details`.
-- `##` and `###` headings feed the right-hand TOC. Keep them under ~60 characters so they don't
-  wrap badly in the sidebar.
-
-### 4.2 Allowed HTML components
-
-The stylesheet defines a fixed vocabulary. **Do not invent class names** — an unknown class
-renders as unstyled text. The complete permitted set:
-
-**Containers:** `.diagram`, `.diagram-title`, `.diagram-center`
-
-**Card grids:** `.diagram-grid` with `.cols-2` / `.cols-3` / `.cols-4`; children are
-`.diagram-card` optionally colored `.accent .green .teal .purple .orange .cyan .pink .yellow`;
-inside a card: `.card-icon`, `.card-title`, `.card-desc`
-
-**Flows:** `.flow` (vertical) or `.flow-h` (horizontal), children `.flow-node` colored
-`.accent .green .blue .teal .purple .orange .yellow .pink .red .cyan` and sized
-`.narrow .wide .extra-wide`, separated by `.flow-arrow` (add `.accent` to color it);
-`.flow-label` for captions; `<small>` inside a node for a sub-label
-
-**Stacks:** `.layer-stack` containing `.layer` with the same color modifiers
-
-**Cycles:** `.cycle` containing `.cycle-step` (`.accent .green .purple .orange`) and `.cycle-arrow`
-
-**Two-column compare:** `.compare` containing `.compare-side.left` and `.compare-side.right`,
-each with a `.compare-title` and a `<ul>`
-
-**Timelines:** `.timeline` containing `.timeline-item` with `.timeline-year`, `.timeline-title`,
-`.timeline-desc`
-
-**Tensor shapes:** `.tensor-flow`, `.tensor-flow-row`, `.tensor-shape` with `.ts-bracket`,
-`.ts-sep`, and `.ts-dim` typed `.batch .seq .feature .heads .vocab .kv .generic`;
-`.tensor-label`, `.tensor-arrow`
-
-**Collapsible code** (this repo only): `<details class="code-fold">` — see §4.4
-
-**Bit layouts** (this repo only): `.bitfield` containing `.bf-seg` typed
-`.sign .exponent .mantissa .scale .zero .payload .pad`, with `<small>` for the bit count;
-`.bitfield-label` underneath
-
-Use the bit-layout strip whenever the chapter describes a binary format. Example:
-
-```html
-<div class="bitfield">
-  <div class="bf-seg sign">S<small>1 bit</small></div>
-  <div class="bf-seg exponent">E4M3 exponent<small>4 bits</small></div>
-  <div class="bf-seg mantissa">mantissa<small>3 bits</small></div>
-</div>
-<div class="bitfield-label">FP8 E4M3 — 8 bits total, ±448 max normal</div>
-```
-
-Blank lines inside HTML blocks break kramdown. Keep each HTML component contiguous.
+| Component | Markup | Use for |
+|---|---|---|
+| Rung marker | `<div class="rung" data-r="N" data-t="Title"></div>`, closed by `<div class="rung-end"></div>` | The ladder |
+| Cards | `.cards` > `.card cN` with `<span class="k">`, `<h4>`, `<p>` | Families, options, landscapes |
+| Flow | `.flow` (add `v` for vertical) > `.fn cN` (`<span class="k">`, `<b>`) separated by `<div class="fa">→</div>` | Pipelines |
+| Compare | `.compare` > two `<div>` with `<h4>` and `<ul>` | Two-way contrasts |
+| Mapping | `.mapping` > rows of `.m-s`, `.m-a`, `.m-t` (header row `.m-h`) | Symptom → cause, term → meaning |
+| Stack | `.stack` > `<div class="cN"><b>…</b><span>…</span></div>` | Layered systems |
+| Facts | `.facts` > `<div><b>number</b><span>label</span></div>` | Headline numbers |
+| Timeline | `.timeline` > `.tl cN` with `<span class="y">` | History, staged reading |
+| Bit layout | `.bitfield` > `.bf-seg` typed `sign exponent mantissa scale zero payload pad`, widths `w2`…`w128`; `.bitfield-label` | Binary formats |
+| Bit rows | `.bitrows` > `.bitrow` with `.bn`, and `.bits` holding `<i>` elements of class `s`, `e` or `m` | Comparing float encodings |
+| Algorithm stepper | `figure.algo` with `.algo-ctl` buttons, `ol.algo-lines` items carrying `data-note` | Step-through algorithms |
+| Spec sheet | `<dl class="spec cN">` with `<dt>`/`<dd>` | One tool or format on a fixed template |
+| Decision tree | `.dtree` > `.dq` (question) > `.da` (branch, `.dl` label) > `.dr cN` (recipe) | Decision guides |
+| Callout | `.callout` plus one of `check`, `pitfall`, `practice`, `frontier`, `history`, `hw`, with `<span class="ct">` | Numerical checks, warnings, recipes, open questions |
+| Code fold | `<details class="code-fold">` with a `<summary>` that says what and how many lines | Long code |
+| Self-check | `<details class="check">` | Check-yourself questions |
+| Lab | `<div class="lab" data-lab="NAME"><noscript>…</noscript></div>` | Interactive instruments |
 
 ### 4.3 Math
 
-- MathJax 3 is loaded. Inline: `$s = \frac{\max - \min}{q_{\max} - q_{\min}}$`. Display: `$$…$$`
-  on its own lines with a blank line before and after.
-- Derive, don't assert. If a chapter states a closed-form scale, show the two lines that produce it.
-- Every derivation ends with a **numerical check**: plug in real values, show the result. A reader
-  should be able to verify the algebra with a calculator.
+MathJax 3. Inline `$…$`; display `$$…$$` with blank lines around. Derive, don't assert, in the notation of §3.1. Every derivation ends with a **numerical check** — preferably in a runnable experiment (§4.4). Inside table cells write `\lvert x\rvert`, never `|x|`.
 
-### 4.4 Code
+### 4.4 Code and runnable experiments
 
-Python targeting PyTorch 2.x, `transformers`, and the current quantization libraries. Every
-snippet must be plausibly runnable — real API names, real argument names, correct imports.
+- A ```` ```python ```` block **immediately followed by a ```` ```text ```` block** is an experiment: `tools/run_snippets.py` runs it in a fresh interpreter (120 s limit, single-threaded BLAS) and replaces the text block with what it printed. `--check` fails CI if any output is stale. Experiments must be deterministic: fixed seeds, no timings, no network.
+- Code that needs a GPU, a model download or a vendor toolkit starts with `# no-run —` and a note on what it needs. It must still use real API and argument names; check it against the library whenever the library can be installed.
+- Rung 3 of every method chapter carries an experiment whose numbers the text quotes, inside a `<details class="code-fold">` whose summary gives the line count.
+- **Hands-on chapters use two tracks**: Track A is the real toolchain on a real model (`# no-run`, with checkpoints a reader can verify); Track B is a self-contained NumPy miniature that runs here and prints every number the chapter quotes.
 
-**Length rule:**
+### 4.5 Labs
 
-- **≤ 25 lines** → plain fenced block, inline.
-- **> 25 lines** → wrap in a collapsible pane so the chapter stays readable:
+- Register each lab in `_data/labs.yml` (`name`, `ch`, `kind`, `title`, `desc`); implement it with `QL.lab(name, {...})` in `assets/js/ql-labs-*.js`; keep its arithmetic in pure functions in `assets/js/ql-core.js`.
+- Every number a chapter quotes from a lab gets a check in `tools/test_labs.js`.
+- Labs must work at phone width: shorten labels below 640 px instead of clipping.
+- Update the lab counts on `README.md` and `labs.md` when adding one.
 
-````markdown
-<details class="code-fold">
-<summary>Full implementation — KL-divergence calibrator (72 lines)</summary>
+### 4.6 Tables
 
-```python
-...
-```
+- Bold the method name in the first column; comparison tables end with a "Choose this when" (or "Do this") column.
+- Keep tables under ~9 columns; split wider ones. Data-driven reference pages may set `wide: true`.
 
-</details>
-````
+### 4.7 Generated pages
 
-The `<summary>` text says **what it is and how long it is**. Blank lines around the fenced block
-inside `<details>` are required for kramdown to process the Markdown.
-
-Snippets that implement an algorithm from scratch (calibrators, STE, LSQ, a GGUF dequantizer)
-belong in a fold. Snippets that show a library call (`GPTQConfig(...)`, `quantize_(...)`) stay
-inline and short.
-
-Shell commands use a `bash` fence. Include the flags that matter; omit the ones that don't.
-
-### 4.5 Tables
-
-- Center-align numeric columns with `:---:`.
-- Comparison tables end with a **"Choose this when"** column. A table that ranks options without
-  saying when each wins is incomplete.
-- Bold the method name in the first column.
-- Keep tables under ~9 columns; beyond that, split into two tables.
-
----
+- **Appendix C** and `assets/data/methods.json` render `_data/methods.yml`: add a method there, never in the page.
+- **Appendix E** is assembled from every chapter's References table by `tools/build_bibliography.py`.
+- `llms.txt` and `assets/data/search.json` are generated from `_config.yml` navigation and page descriptions.
 
 ## 5. Content requirements that apply to every method chapter
 
@@ -406,7 +360,7 @@ indexed by *linear memory position* and is chosen because the dequantizing kerne
 sequentially. Explain why GGUF and MX are block-based and GPTQ/AWQ group-based-along-the-input-dim,
 and what that implies for kernel design. Overhead accounting: derive effective bits per weight
 including scales and zero-points for several configurations (INT4 g=128 with FP16 scale+zero =
-4.5 bits; GGUF Q4_K's two-level scheme). Double quantization. Dynamic per-token vs static
+4 + 32/128 = 4.25 bits; GGUF Q4_K's two-level scheme, 4.5 bits). Double quantization. Dynamic per-token vs static
 per-tensor for activations. End with the table: granularity → overhead → hardware support → typical use.
 
 **`05_graph_representation.md` — Q/DQ in the Graph**
@@ -853,39 +807,30 @@ material — it is the index into everything before it.
 
 A chapter is not done until every box is true.
 
-- [ ] Front-matter present, `title:` matches the `# ` heading exactly
-- [ ] `[← Back to Table of Contents](./README.md)` is the first line of the body
-- [ ] Epigraph present and specific to this chapter
-- [ ] `## Overview` with a diagram
-- [ ] Notation matches §3.1 with no substitutions
-- [ ] Every named method has the §3.2 fact block
-- [ ] Every number traces to a row in the References table, or is explicitly marked an estimate
-- [ ] Every derivation ends with a numerical check
-- [ ] Code snippets over 25 lines are in a `<details class="code-fold">` pane with a length in the summary
-- [ ] No HTML class outside the §4.2 vocabulary
-- [ ] No blank lines inside an HTML component block
-- [ ] Comparison tables have a "Choose this when" column
-- [ ] All ten questions in §5 answered for each method
-- [ ] `## Key Takeaways` present, claims not summaries
-- [ ] `## References` table filled
-- [ ] `**Next:**` footer links to the correct next file
-- [ ] Internal links use `./NN_slug.md` and resolve to files that exist
-- [ ] `appendix_c_method_index.md` updated with any methods introduced
-- [ ] Chapter listed in `_config.yml` `navigation:` and in the `README.md` TOC
-- [ ] Read the chapter start to finish once, out of context, and cut anything that does not teach
+- [ ] Front matter has `title:` (matching the `# ` heading), `description:` and `related:`
+- [ ] `[← Back to Table of Contents](./README.md)` is the first line of the body; an epigraph follows the heading
+- [ ] Six rung markers, in order, and a `rung-end`; rung 0 has no jargon and no math
+- [ ] Notation matches §3.1; every named method has the §3.2 fact block
+- [ ] Every number is derived, printed by an experiment on the page, or traced to the References table
+- [ ] Every experiment passes `tools/run_snippets.py --check`; every `# no-run` block uses real APIs
+- [ ] Labs used by the chapter are registered, tested and work at phone width
+- [ ] Only §4.2 components; no inline styles; no blank lines inside HTML blocks; raw-HTML links use `.html`
+- [ ] Key Takeaways are claims, not summaries; Check yourself has three or more questions with answers
+- [ ] References table filled; Appendix E regenerated; methods added to `_data/methods.yml`
+- [ ] Chapter listed in `_config.yml` navigation
+- [ ] Read once, start to finish, out of context — and cut anything that does not teach
 
 ---
 
-## 8. Working order
+## 8. Checks and maintenance
 
-Write in this order — later chapters depend on earlier ones for notation and cross-links:
+Run before every push (CI runs the same in `.github/workflows/check.yml`):
 
-1. **Part I (01–07)** first. Everything else references it.
-2. **Part II (08–16)**, which establishes the method vocabulary.
-3. **Appendix C** skeleton, so method chapters have somewhere to record rows.
-4. **Parts III and IV (17–34)**, the method chapters.
-5. **Part V (35–37)**, which needs Part IV's methods to compare against.
-6. **Part VI (38–41)**.
-7. **Part VII (42–49)** last — the hands-on and synthesis chapters cite everything.
-8. **Chapter 00** and the remaining appendices at the very end, once the material is stable.
-9. Final pass: notation audit, link audit, Appendix C reconciliation, README TOC.
+```bash
+bundle exec jekyll build --baseurl /quantization          # the site builds
+node tools/test_labs.js                                   # lab arithmetic and registry
+python3 tools/run_snippets.py --check [0-9]*.md appendix_*.md   # experiments still print what the pages say
+python3 tools/build_bibliography.py --check               # Appendix E matches the chapters
+```
+
+CI also validates the generated JSON, rejects inline `style=` attributes and `.md` links inside raw HTML in Markdown sources, and checks that every internal link in the built site resolves.

@@ -1,7 +1,9 @@
-title: "Quantization — The Complete Guide"
-description: "From the Affine Map to the Accelerator: how deep networks are compressed into integers, why it works, when it breaks, and what actually runs faster. CNNs and LLMs, calibration through kernels."
+title: "Quantization — The Deep Guide"
+short_title: "Quantization"
+description: "How neural networks are compressed into integers and small floats — from a ruler with too few marks to GPTQ, rotations, NVFP4 and GGUF K-quants. Every chapter climbs six rungs, from a six-year-old's story to the research frontier, with live, configurable labs. Edition of November 2026."
 baseurl: "/quantization"
 url: "https://divine-benevolence.github.io"
+edition: "November 2026"
 
 markdown: kramdown
 highlighter: rouge
@@ -15,7 +17,7 @@ kramdown:
     span:
       line_numbers: false
     block:
-      line_numbers: true
+      line_numbers: false
 
 plugins:
   - jekyll-relative-links
@@ -27,121 +29,85 @@ relative_links:
 include:
   - README.md
 
+exclude:
+  - tools/
+  - Gemfile
+  - Gemfile.lock
+  - vendor/
+  - .github/
+  - node_modules/
+
+# Navigation. Entries with url "" are part headers. `n` is the short label shown in the
+# contents; `ch: true` marks chapters (they get the depth ladder, the rail and read tracking).
 navigation:
-  - title: "Home"
-    url: "/"
-  - title: "00 — Grand Overview"
-    url: "/00_grand_overview"
-  - title: "01 — Hardware & the Q/DQ Contract"
-    url: "/01_hardware_and_the_qdq_contract"
-  - title: "02 — Number Formats & Bit Layouts"
-    url: "/02_number_formats"
-  - title: "03 — The Quantization Formula"
-    url: "/03_the_quantization_formula"
-  - title: "04 — Granularity"
-    url: "/04_granularity"
-  - title: "05 — Q/DQ in the Graph"
-    url: "/05_graph_representation"
-  - title: "06 — Calibration"
-    url: "/06_calibration"
-  - title: "07 — Choosing the Targets"
-    url: "/07_what_to_quantize"
-  - title: "08 — Beyond PTQ vs QAT"
-    url: "/08_method_taxonomy"
-  - title: "09 — Dynamic vs Static"
-    url: "/09_dynamic_vs_static"
-  - title: "10 — Data-Free Quantization"
-    url: "/10_data_free_quantization"
-  - title: "11 — Reconstruction PTQ"
-    url: "/11_reconstruction_ptq"
-  - title: "12 — QAT Foundations"
-    url: "/12_qat_foundations"
-  - title: "13 — Quantization-Aware Distillation"
-    url: "/13_quantization_aware_distillation"
-  - title: "14 — Mixed Precision & Bit Search"
-    url: "/14_mixed_precision_search"
-  - title: "15 — The Outlier Problem"
-    url: "/15_outliers"
-  - title: "16 — Non-Uniform & Codebook"
-    url: "/16_nonuniform_and_codebook"
-  - title: "17 — CNN Quantization Anatomy"
-    url: "/17_cnn_quantization_anatomy"
-  - title: "18 — CNN PTQ Practice"
-    url: "/18_cnn_ptq_practice"
-  - title: "19 — CNN QAT Practice"
-    url: "/19_cnn_qat_practice"
-  - title: "20 — Detection & Dense Prediction"
-    url: "/20_detection_and_dense_prediction"
-  - title: "21 — Vision Transformers"
-    url: "/21_vision_transformers"
-  - title: "22 — Why LLMs Differ"
-    url: "/22_why_llms_differ"
-  - title: "23 — Weight-Only Baselines"
-    url: "/23_weight_only_baselines"
-  - title: "24 — GPTQ"
-    url: "/24_gptq"
-  - title: "25 — AWQ"
-    url: "/25_awq"
-  - title: "26 — SmoothQuant"
-    url: "/26_smoothquant"
-  - title: "27 — Rotation & Incoherence"
-    url: "/27_rotation_methods"
-  - title: "28 — W4A8 & Full-Stack"
-    url: "/28_w4a8_and_fullstack"
-  - title: "29 — FP8 & FP4"
-    url: "/29_fp8_and_fp4"
-  - title: "30 — 2-Bit and Below"
-    url: "/30_extreme_low_bit"
-  - title: "31 — KV-Cache Quantization"
-    url: "/31_kv_cache_quantization"
-  - title: "32 — Quantized Fine-Tuning"
-    url: "/32_quantized_finetuning"
-  - title: "33 — MoE, SSMs & Multimodal"
-    url: "/33_moe_ssm_multimodal"
-  - title: "34 — LLM Methods on CNNs"
-    url: "/34_cross_pollination"
-  - title: "35 — GGUF I: Blocks"
-    url: "/35_gguf_part1"
-  - title: "36 — GGUF II: K/I-Quants"
-    url: "/36_gguf_part2"
-  - title: "37 — Every Other Format"
-    url: "/37_other_formats"
-  - title: "38 — PyTorch Quantization"
-    url: "/38_pytorch_quantization"
-  - title: "39 — Deployment Toolchains"
-    url: "/39_deployment_toolchains"
-  - title: "40 — LLM Serving Stacks"
-    url: "/40_llm_serving_stacks"
-  - title: "41 — Quantized Kernels"
-    url: "/41_quantized_kernels"
-  - title: "42 — Hands-On: CNN PTQ"
-    url: "/42_handson_cnn_ptq"
-  - title: "43 — Hands-On: Export & Deploy"
-    url: "/43_handson_export_and_deploy"
-  - title: "44 — Hands-On: QAT"
-    url: "/44_handson_qat"
-  - title: "45 — Hands-On: LLM"
-    url: "/45_handson_llm"
-  - title: "46 — Hands-On: GGUF"
-    url: "/46_handson_gguf"
-  - title: "47 — Debugging Playbook"
-    url: "/47_debugging_playbook"
-  - title: "48 — Evaluating Quantized Models"
-    url: "/48_evaluating_quantized_models"
-  - title: "49 — The Decision Guide"
-    url: "/49_decision_guide"
-  - title: "Appendix A — Glossary"
-    url: "/appendix_a_glossary"
-  - title: "Appendix B — Math Reference"
-    url: "/appendix_b_math"
-  - title: "Appendix C — Method Index"
-    url: "/appendix_c_method_index"
-  - title: "Appendix D — Hardware Matrix"
-    url: "/appendix_d_hardware_matrix"
-  - title: "Appendix E — Bibliography"
-    url: "/appendix_e_bibliography"
-  - title: "Authoring Prompt"
-    url: "/PROMPT"
+  - { title: "Home", url: "/", n: "~" }
+  - { title: "0 · Orientation", url: "" }
+  - { title: "The Whole Field on One Page", url: "/00_grand_overview", n: "00", ch: true }
+  - { title: "I · Foundations", url: "" }
+  - { title: "Hardware & the Q/DQ Contract", url: "/01_hardware_and_the_qdq_contract", n: "01", ch: true }
+  - { title: "Number Formats & Bit Layouts", url: "/02_number_formats", n: "02", ch: true }
+  - { title: "The Quantization Formula", url: "/03_the_quantization_formula", n: "03", ch: true }
+  - { title: "Granularity: Where Scales Live", url: "/04_granularity", n: "04", ch: true }
+  - { title: "Q/DQ in the Graph", url: "/05_graph_representation", n: "05", ch: true }
+  - { title: "Calibration", url: "/06_calibration", n: "06", ch: true }
+  - { title: "Choosing What to Quantize", url: "/07_what_to_quantize", n: "07", ch: true }
+  - { title: "II · Methods & Regimes", url: "" }
+  - { title: "Beyond PTQ vs QAT", url: "/08_method_taxonomy", n: "08", ch: true }
+  - { title: "Dynamic vs Static", url: "/09_dynamic_vs_static", n: "09", ch: true }
+  - { title: "Data-Free Quantization", url: "/10_data_free_quantization", n: "10", ch: true }
+  - { title: "Reconstruction PTQ", url: "/11_reconstruction_ptq", n: "11", ch: true }
+  - { title: "QAT Foundations", url: "/12_qat_foundations", n: "12", ch: true }
+  - { title: "Quantization-Aware Distillation", url: "/13_quantization_aware_distillation", n: "13", ch: true }
+  - { title: "Mixed Precision & Bit Search", url: "/14_mixed_precision_search", n: "14", ch: true }
+  - { title: "The Outlier Problem", url: "/15_outliers", n: "15", ch: true }
+  - { title: "Non-Uniform & Codebook", url: "/16_nonuniform_and_codebook", n: "16", ch: true }
+  - { title: "III · CNNs & Vision", url: "" }
+  - { title: "What Breaks in a ConvNet", url: "/17_cnn_quantization_anatomy", n: "17", ch: true }
+  - { title: "CNN PTQ Recipes", url: "/18_cnn_ptq_practice", n: "18", ch: true }
+  - { title: "CNN QAT Recipes", url: "/19_cnn_qat_practice", n: "19", ch: true }
+  - { title: "Detection & Segmentation", url: "/20_detection_and_dense_prediction", n: "20", ch: true }
+  - { title: "Vision Transformers", url: "/21_vision_transformers", n: "21", ch: true }
+  - { title: "IV · Large Language Models", url: "" }
+  - { title: "Why LLMs Are Different", url: "/22_why_llms_differ", n: "22", ch: true }
+  - { title: "Weight-Only Baselines", url: "/23_weight_only_baselines", n: "23", ch: true }
+  - { title: "GPTQ", url: "/24_gptq", n: "24", ch: true }
+  - { title: "AWQ", url: "/25_awq", n: "25", ch: true }
+  - { title: "SmoothQuant", url: "/26_smoothquant", n: "26", ch: true }
+  - { title: "Rotation & Incoherence", url: "/27_rotation_methods", n: "27", ch: true }
+  - { title: "W4A8 & Full-Stack Schemes", url: "/28_w4a8_and_fullstack", n: "28", ch: true }
+  - { title: "FP8 & FP4", url: "/29_fp8_and_fp4", n: "29", ch: true }
+  - { title: "2-Bit and Below", url: "/30_extreme_low_bit", n: "30", ch: true }
+  - { title: "KV-Cache Quantization", url: "/31_kv_cache_quantization", n: "31", ch: true }
+  - { title: "Fine-Tuning Quantized Models", url: "/32_quantized_finetuning", n: "32", ch: true }
+  - { title: "MoE, SSMs & Multimodal", url: "/33_moe_ssm_multimodal", n: "33", ch: true }
+  - { title: "Do LLM Methods Work on CNNs?", url: "/34_cross_pollination", n: "34", ch: true }
+  - { title: "V · Formats", url: "" }
+  - { title: "GGUF I — Container & Blocks", url: "/35_gguf_part1", n: "35", ch: true }
+  - { title: "GGUF II — K-Quants, I-Quants", url: "/36_gguf_part2", n: "36", ch: true }
+  - { title: "Every Other Format", url: "/37_other_formats", n: "37", ch: true }
+  - { title: "VI · Frameworks & Kernels", url: "" }
+  - { title: "PyTorch Quantization", url: "/38_pytorch_quantization", n: "38", ch: true }
+  - { title: "Vendor & Edge Toolchains", url: "/39_deployment_toolchains", n: "39", ch: true }
+  - { title: "LLM Serving Stacks", url: "/40_llm_serving_stacks", n: "40", ch: true }
+  - { title: "How a Quantized Matmul Runs", url: "/41_quantized_kernels", n: "41", ch: true }
+  - { title: "VII · Practice", url: "" }
+  - { title: "Hands-On: CNN PTQ", url: "/42_handson_cnn_ptq", n: "42", ch: true }
+  - { title: "Hands-On: Export & Deploy", url: "/43_handson_export_and_deploy", n: "43", ch: true }
+  - { title: "Hands-On: QAT From Scratch", url: "/44_handson_qat", n: "44", ch: true }
+  - { title: "Hands-On: Quantizing an LLM", url: "/45_handson_llm", n: "45", ch: true }
+  - { title: "Hands-On: GGUF End to End", url: "/46_handson_gguf", n: "46", ch: true }
+  - { title: "The Debugging Playbook", url: "/47_debugging_playbook", n: "47", ch: true }
+  - { title: "Evaluating Honestly", url: "/48_evaluating_quantized_models", n: "48", ch: true }
+  - { title: "The Decision Guide", url: "/49_decision_guide", n: "49", ch: true }
+  - { title: "Appendices", url: "" }
+  - { title: "Glossary & Symbols", url: "/appendix_a_glossary", n: "A" }
+  - { title: "Math Reference", url: "/appendix_b_math", n: "B" }
+  - { title: "Method Index", url: "/appendix_c_method_index", n: "C" }
+  - { title: "Hardware Matrix", url: "/appendix_d_hardware_matrix", n: "D" }
+  - { title: "Bibliography", url: "/appendix_e_bibliography", n: "E" }
+  - { title: "Instruments", url: "" }
+  - { title: "The Lab Bench", url: "/labs", n: "L" }
+  - { title: "Authoring Standard", url: "/PROMPT", n: "P" }
 
 defaults:
   - scope:

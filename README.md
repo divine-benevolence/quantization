@@ -1,154 +1,128 @@
 ---
-title: "Quantization — The Complete Guide"
+title: "Quantization — The Deep Guide"
 permalink: /
+description: "How neural networks are compressed into integers and small floats — from a ruler with too few marks to GPTQ, rotations, NVFP4 and GGUF K-quants. Fifty chapters that each climb six rungs, from a six-year-old's story to the research frontier, with 57 configurable labs. Edition of November 2026."
 ---
 
-# 🔢 Quantization — The Complete Guide
+# Quantization — The Deep Guide
 
-> **From the Affine Map to the Accelerator**: how deep networks are compressed into integers, why it works, when it breaks, and what actually runs faster. A rigorous reference covering CNNs and LLMs, calibration through kernels.
+<div class="home-hero">
+<div class="hh-left">
+<div class="hh-kicker">The deep guide · <b>edition of November 2026</b></div>
+<h1 class="hh-title">Quanti<span class="q">z</span>ation<span class="stair" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
+<p class="hh-dek">How a neural network survives being rounded. Fifty chapters, each told six ways — from the version you would tell a six-year-old to the derivation and the research frontier — with fifty-seven live, configurable labs that let you turn every knob yourself.</p>
+<div class="hh-cta">
+<a class="primary" href="00_grand_overview.html">Start at the beginning →</a>
+<a href="03_the_quantization_formula.html">The formula, derived</a>
+<a href="labs.html">The Lab Bench</a>
+<a href="49_decision_guide.html">What should I use?</a>
+</div>
+<div class="hh-stats">
+<div class="hh-stat"><b>50</b><span>chapters</span></div>
+<div class="hh-stat"><b>6</b><span>rungs each</span></div>
+<div class="hh-stat"><b>57</b><span>live labs</span></div>
+<div class="hh-stat"><b>65</b><span>methods indexed</span></div>
+<div class="hh-stat"><b>60</b><span>experiments that run</span></div>
+</div>
+</div>
+<div class="lab" data-lab="poster" data-title="Fig. 0 — every quantizer is a posterizer"><noscript>A painted scene quantized to 1–8 bits per colour channel, with dithering and a learned palette.</noscript></div>
+</div>
 
-## Who This Is For
-
-You know PyTorch and linear algebra. You have probably run `load_in_4bit=True` or exported an INT8 TFLite model and it either worked or it didn't — and you want to know **why**. This book treats quantization as what it is: one simple formula surrounded by a large, sharp-edged design space of calibration algorithms, granularities, numeric formats, graph representations, and hardware contracts. Every technique is derived, every number is cited, and every method is given with its failure modes.
-
-The authoring standard for this book is checked in at [PROMPT.md](./PROMPT.md).
-
-## 📋 Table of Contents
-
-| # | Chapter | What You'll Learn |
-|---|---------|-------------------|
-| **Orientation** | | |
-| 0 | [The Whole Field on One Page](./00_grand_overview.md) | The six independent axes of any quantization decision — what, where, when, format, algorithm, hardware |
-| **Part I — Foundations** | | |
-| 1 | [Hardware Compatibility & the Q/DQ Contract](./01_hardware_and_the_qdq_contract.md) | What accelerators actually execute, why Q/DQ nodes exist, when they're free and when they cost, accumulators, requantization — and whether you need quantization at all |
-| 2 | [Number Formats & Bit Layouts](./02_number_formats.md) | FP32→FP4, INT8→ternary, NF4, MXFP4, NVFP4 — bit layouts, ranges, and micro-scaling |
-| 3 | [The Quantization Formula, Derived](./03_the_quantization_formula.md) | Affine and symmetric maps, rounding, the clipping/rounding trade-off, SQNR, integer-only inference worked end to end |
-| 4 | [Granularity — Where the Scales Live](./04_granularity.md) | Per-tensor → per-channel → per-group → **per-block** → per-token → micro-scaling, and the overhead arithmetic of each |
-| 5 | [Q/DQ in the Graph](./05_graph_representation.md) | Fake vs real quant, ONNX QDQ vs QOperator, BN folding, INT32 bias, residual scale sharing |
-| 6 | [Calibration — Choosing the Range](./06_calibration.md) | Min-max, percentile, histogram, **KL-divergence**, MSE, cosine, Hessian-weighted — implemented, compared, and when each fails |
-| 7 | [Choosing the Targets](./07_what_to_quantize.md) | Weights vs activations vs KV-cache vs gradients — what each one actually buys you |
-| **Part II — Methods & Regimes** | | |
-| 8 | [Beyond PTQ vs QAT](./08_method_taxonomy.md) | The six axes people miss: data-free, reconstruction, dynamic/static, codebook, bit-search, and model-transform methods |
-| 9 | [Dynamic vs Static Quantization](./09_dynamic_vs_static.md) | Per-token ranges at runtime — cheap for LLM decode, expensive for CNN latency |
-| 10 | [Data-Free & Zero-Shot](./10_data_free_quantization.md) | Cross-layer equalization, bias correction, ZeroQ, SQuant, HQQ — when you have no calibration data |
-| 11 | [Layer-wise Reconstruction PTQ](./11_reconstruction_ptq.md) | AdaRound, AdaQuant, BRECQ, QDrop, OBQ — learned rounding and the reconstruction objective |
-| 12 | [QAT Foundations](./12_qat_foundations.md) | STE and its bias, LSQ, LSQ+, PACT, DSQ, TQT, BN handling, and recipes that converge |
-| 13 | [Quantization-Aware Distillation](./13_quantization_aware_distillation.md) | Quantized student, FP teacher — where the second forward pass pays for itself |
-| 14 | [Mixed Precision & Bit Allocation](./14_mixed_precision_search.md) | Sensitivity analysis, HAWQ, HAQ, Pareto frontiers, and how EXL2/GGUF do it in practice |
-| 15 | [The Outlier Problem](./15_outliers.md) | Why activation outliers exist, why they're lethal, and the four families of fixes: clip, isolate, equalize, rotate |
-| 16 | [Non-Uniform & Codebook Quantization](./16_nonuniform_and_codebook.md) | k-means, VQ/PQ, AQLM, QuIP# lattices, NF4, log grids — and the kernel cost they all share |
-| **Part III — CNN & Vision** | | |
-| 17 | [What Breaks in a ConvNet](./17_cnn_quantization_anatomy.md) | Depthwise convs, SE blocks, residual/concat requant, ReLU6 vs Swish, first/last layer policy |
-| 18 | [CNN PTQ Recipes](./18_cnn_ptq_practice.md) | The canonical config, target-specific variations, and the escalation ladder when INT8 isn't enough |
-| 19 | [CNN QAT Recipes](./19_cnn_qat_practice.md) | Epoch budgets, LR, observer/BN freezing, recovering MobileNetV3 |
-| 20 | [Detection & Dense Prediction](./20_detection_and_dense_prediction.md) | Why detectors quantize worse than classifiers — regression heads, NMS, mAP degradation patterns |
-| 21 | [Quantizing Vision Transformers](./21_vision_transformers.md) | PTQ4ViT, FQ-ViT, RepQ-ViT — post-LayerNorm and post-Softmax distributions, the bridge to LLMs |
-| **Part IV — LLM Quantization** | | |
-| 22 | [Why LLMs Are a Different Problem](./22_why_llms_differ.md) | Memory-bound decode, the roofline argument, and why weight-only is enough for LLMs but not CNNs |
-| 23 | [Weight-Only Baselines](./23_weight_only_baselines.md) | LLM.int8(), NF4 + double quant, HQQ, Quanto, TorchAO — the zero-calibration options |
-| 24 | [GPTQ](./24_gptq.md) | OBS → OBC → GPTQ derived: the Hessian, the column update, Cholesky, act-order, group size, damping |
-| 25 | [AWQ](./25_awq.md) | Activation-aware salience, the diagonal transform equivalence, the scale search, GEMM vs GEMV |
-| 26 | [SmoothQuant & Activation-Weight Balancing](./26_smoothquant.md) | The α migration rule derived, folding into LayerNorm, and its direct lineage from cross-layer equalization |
-| 27 | [Rotation & Incoherence](./27_rotation_methods.md) | QuaRot, SpinQuant, FlatQuant, DuQuant — Hadamard transforms, computational invariance, learned rotations |
-| 28 | [W4A8 & Full-Stack Schemes](./28_w4a8_and_fullstack.md) | QoQ/QServe, Atom, ZeroQuant, OmniQuant — making dequantization cheap is the real problem |
-| 29 | [FP8 & FP4](./29_fp8_and_fp4.md) | E4M3/E5M2 recipes, delayed scaling, Transformer Engine, NVFP4 vs MXFP4 compared directly |
-| 30 | [2-Bit and Below](./30_extreme_low_bit.md) | QuIP#, AQLM, PB-LLM, BitNet b1.58, OneBit — and where quality honestly collapses |
-| 31 | [KV-Cache Quantization](./31_kv_cache_quantization.md) | KIVI, KVQuant, per-channel K / per-token V, FP8 KV, residual windows, PagedAttention interaction |
-| 32 | [Fine-Tuning Quantized Models](./32_quantized_finetuning.md) | QLoRA, LoftQ, QA-LoRA, EfficientQAT, BitDelta — and the merge-time precision trap |
-| 33 | [MoE, SSMs & Multimodal](./33_moe_ssm_multimodal.md) | Per-expert scales, router precision, Mamba/Quamba, vision vs language towers, embedding models |
-| 34 | [Do LLM Methods Work on CNNs?](./34_cross_pollination.md) | **The lineage is CNN → LLM.** What transfers (conv-as-GEMM, Hessians, grouping), what doesn't (depthwise, spatial outliers, missing kernels), and the recipe |
-| **Part V — Formats** | | |
-| 35 | [GGUF I — Container & Block Quantization](./35_gguf_part1.md) | Why GGUF is **block-based, not channel-based**, and the exact bit layout + dequant formula for Q4_0…Q8_0 |
-| 36 | [GGUF II — K-Quants, I-Quants & Choosing](./36_gguf_part2.md) | Superblocks and two-level scales, Q2_K…Q6_K byte by byte, IQ codebooks, ternary types, the imatrix, and the full selection table |
-| 37 | [Every Other Format](./37_other_formats.md) | compressed-tensors, GPTQ/AWQ packing, EXL2/3, ONNX QDQ, TFLite, TensorRT, MLX, CoreML, QNN — with the master granularity table |
-| **Part VI — Frameworks & Kernels** | | |
-| 38 | [PyTorch Quantization](./38_pytorch_quantization.md) | Eager → FX → **PT2E**, observers, qconfig, custom observers, TorchAO's `quantize_` |
-| 39 | [Vendor & Edge Toolchains](./39_deployment_toolchains.md) | TensorRT, ONNX Runtime, OpenVINO/NNCF, TFLite, QNN/SNPE/AIMET, Brevitas, Ethos-U, DRP-AI, Hailo, CoreML |
-| 40 | [Serving Stacks](./40_llm_serving_stacks.md) | vLLM, SGLang, TensorRT-LLM, llama.cpp, ExLlamaV2, MLC, TGI — which format each can actually run |
-| 41 | [How a Quantized Matmul Runs](./41_quantized_kernels.md) | dp4a and integer tensor cores, Marlin/Machete, dequant-fused GEMV, and why W4A16 stops helping at large batch |
-| **Part VII — Practice** | | |
-| 42 | [Hands-On: Quantizing a CNN](./42_handson_cnn_ptq.md) | Calibrators from scratch, per-channel weights, SQNR, and watching MobileNetV2 fail and recover |
-| 43 | [Hands-On: Export & Deploy](./43_handson_export_and_deploy.md) | PT2E → ONNX QDQ → ONNX Runtime and TensorRT INT8, and proving the integer kernels really ran |
-| 44 | [Hands-On: QAT From Scratch](./44_handson_qat.md) | An STE autograd function and an LSQ quantizer written by hand, then checked against the library |
-| 45 | [Hands-On: Quantizing an LLM](./45_handson_llm.md) | GPTQ, AWQ, SmoothQuant, FP8 on one model — served on vLLM and measured |
-| 46 | [Hands-On: GGUF End to End](./46_handson_gguf.md) | Convert → imatrix → quantize → perplexity + bench, then read a block back with NumPy |
-| 47 | [The Debugging Playbook](./47_debugging_playbook.md) | Symptom → cause → diagnostic → fix. Per-layer SQNR bisection, sensitivity sweeps, cross-runtime mismatch hunting |
-| 48 | [Evaluating Honestly](./48_evaluating_quantized_models.md) | Why KL-divergence to the FP model beats perplexity, latency/TTFT/energy, the memory formula, and how comparisons mislead |
-| 49 | [The Decision Guide](./49_decision_guide.md) | Flowcharts by starting point, each terminating in a concrete recipe and a chapter link |
-| **Appendices** | | |
-| A | [Glossary & Symbols](./appendix_a_glossary.md) | Every term and symbol, one canonical definition each |
-| B | [Math Reference](./appendix_b_math.md) | MSE-optimal scale, optimal clipping, KL objective, OBS update, STE bias, effective-bits accounting |
-| C | [Method Index](./appendix_c_method_index.md) | The master table — every method × year × class × bits × granularity × hardware × tooling |
-| D | [Hardware Capability Matrix](./appendix_d_hardware_matrix.md) | Accelerator × precisions × granularity limits × accumulator × toolchain |
-| E | [Bibliography](./appendix_e_bibliography.md) | The full reading list by theme, with a suggested order |
-
-## 🗺️ Learning Path
-
-<div class="diagram">
-<div class="diagram-title">Recommended Reading Order</div>
-<div class="flow">
-  <div class="flow-node accent wide">🧭 Ch 0–7: Hardware Contract & Foundations <small>the formula, granularity, calibration</small></div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node purple wide">🧩 Ch 8–16: Methods & Regimes <small>PTQ, QAT, reconstruction, outliers</small></div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node green wide">🖼️ Ch 17–21: CNNs & Vision Transformers</div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node orange wide">💬 Ch 22–34: LLM Quantization <small>GPTQ, AWQ, SmoothQuant, rotations, FP4, KV</small></div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node cyan wide">📦 Ch 35–37: GGUF & Serialization Formats</div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node teal wide">🛠️ Ch 38–41: Frameworks, Toolchains & Kernels</div>
-  <div class="flow-arrow accent"></div>
-  <div class="flow-node pink wide">🔬 Ch 42–49: Hands-On, Debugging & Decisions</div>
+<div class="hs">
+<div class="hs-head"><h2 id="the-ladder">Read at the depth you want</h2><p>every chapter climbs the same six rungs · choose which to show with the Depth button or press <kbd>d</kbd></p></div>
+<div class="ladder-explain">
+<a class="le rung-0" href="03_the_quantization_formula.html#rung-0"><span class="lm-k">rung 0</span><b>Story</b><span>As you would tell a six-year-old: rulers with too few marks, suitcases, sticky notes on recipes.</span></a>
+<a class="le rung-1" href="03_the_quantization_formula.html#rung-1"><span class="lm-k">rung 1</span><b>Picture</b><span>The intuition in pictures: staircases, histograms, coloured tiles. No equations.</span></a>
+<a class="le rung-2" href="03_the_quantization_formula.html#rung-2"><span class="lm-k">rung 2</span><b>Mechanism</b><span>How it actually works, worked with real numbers and real formats.</span></a>
+<a class="le rung-3" href="03_the_quantization_formula.html#rung-3"><span class="lm-k">rung 3</span><b>Derivation</b><span>The mathematics, each derivation ending in a numerical check.</span></a>
+<a class="le rung-4" href="03_the_quantization_formula.html#rung-4"><span class="lm-k">rung 4</span><b>Practice</b><span>Code that has been run, library configs, hardware reality, the bugs that ship.</span></a>
+<a class="le rung-5" href="03_the_quantization_formula.html#rung-5"><span class="lm-k">rung 5</span><b>Frontier</b><span>2025–26 research and the questions nobody has answered yet.</span></a>
 </div>
 </div>
 
-## ⚡ Quick Start Paths
+<div class="hs">
+<div class="hs-head"><h2 id="the-course">The course</h2><p>seven parts and five appendices · the six bars next to each chapter fill as you climb its rungs</p></div>
+<div class="parts">
+{%- assign open = false -%}
+{%- for item in site.navigation -%}
+{%- if item.url == "" -%}
+{%- if item.title == "Instruments" -%}{%- break -%}{%- endif -%}
+{%- if open %}</ol></div>{% endif -%}{%- assign open = true %}
+<div class="part"><div class="part-h"><b>{{ item.title | split: " · " | first }}</b><span>{{ item.title | split: " · " | last }}</span></div><ol>
+{%- elsif item.url != "/" -%}
+<li><a href="{{ item.url | relative_url }}" data-path="{{ item.url }}"><span class="rf-addr">{{ item.n }}</span><span class="ct-t">{{ item.title }}</span>{% if item.ch %}<span class="rf-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>{% endif %}</a></li>
+{%- endif -%}
+{%- endfor %}
+</ol></div>
+</div>
+</div>
 
-### Path A: "I deploy CNNs on an NPU or embedded target"
+<div class="hs">
+<div class="hs-head"><h2 id="labs">Turn the knobs yourself</h2><p>every lab has presets, guided experiments, a link that encodes its exact state, and figure and data export</p></div>
+<div class="bench">
+{%- assign picks = "ruler,formats,quantizer,granularity,calib,outliers,gptq,rotate,fp4,gguf,kvquant,klppl" | split: "," -%}
+{%- for p in picks -%}{%- assign lab = site.data.labs | where: "name", p | first %}
+<a href="{{ lab.ch }}.html#lab-{{ lab.name }}"><span class="wk">{{ lab.kind }} · ch {{ lab.ch | split: "_" | first }}</span><b>{{ lab.title }}</b>{{ lab.desc }}</a>
+{%- endfor %}
+</div>
+<p class="lab-note"><a href="labs.html">All 57 labs on one page →</a></p>
+</div>
 
-1. [01 — Hardware & the Q/DQ Contract](./01_hardware_and_the_qdq_contract.md) — what your target can actually execute
-2. [03 — The Quantization Formula](./03_the_quantization_formula.md) — integer-only inference and requantization
-3. [06 — Calibration](./06_calibration.md) — pick the right calibrator for your distributions
-4. [17 — What Breaks in a ConvNet](./17_cnn_quantization_anatomy.md) — depthwise convs and friends
-5. [18 — CNN PTQ Recipes](./18_cnn_ptq_practice.md) → [19 — CNN QAT](./19_cnn_qat_practice.md)
-6. [39 — Vendor & Edge Toolchains](./39_deployment_toolchains.md) — your specific SDK
-7. [47 — The Debugging Playbook](./47_debugging_playbook.md) — when the accuracy drops
+<div class="hs">
+<div class="hs-head"><h2 id="paths">Five ways in</h2><p>pick the path that matches what you are trying to do</p></div>
+<div class="ways">
+<a class="way" href="01_hardware_and_the_qdq_contract.html"><span class="wk">Edge & NPUs</span><b>I deploy CNNs on an NPU</b>Hardware contract → formula → calibration → what breaks in a ConvNet → CNN PTQ and QAT recipes → toolchains → debugging.<span class="wgo">Chapters 1, 3, 6, 17–19, 39, 47 →</span></a>
+<a class="way" href="22_why_llms_differ.html"><span class="wk">GPUs</span><b>I serve LLMs</b>Why LLMs differ → outliers → GPTQ, AWQ, SmoothQuant → FP8 and FP4 → KV cache → kernels → hands-on.<span class="wgo">Chapters 22, 15, 24–26, 29, 31, 41, 45 →</span></a>
+<a class="way" href="35_gguf_part1.html"><span class="wk">Local</span><b>I run models with llama.cpp</b>Granularity → GGUF blocks byte by byte → K-quants, I-quants and imatrix → hands-on → evaluating honestly.<span class="wgo">Chapters 4, 35, 36, 46, 48 →</span></a>
+<a class="way" href="47_debugging_playbook.html"><span class="wk">Broken</span><b>Something is wrong</b>A symptom-indexed playbook, then the graph, calibration and outlier chapters where most root causes live.<span class="wgo">Chapters 47, 5, 6, 15, 48 →</span></a>
+<a class="way" href="03_the_quantization_formula.html"><span class="wk">Theory</span><b>I want the math, properly</b>The formula → reconstruction PTQ → QAT → GPTQ's derivation → rotations → the math appendix.<span class="wgo">Chapters 3, 11, 12, 24, 27, App. B →</span></a>
+</div>
+</div>
 
-### Path B: "I serve LLMs on GPUs"
+<div class="hs">
+<div class="hs-head"><h2 id="what-changed">What changed in 2025–26</h2><p>the shifts this edition is built around</p></div>
+<div class="cards">
+<div class="card c1"><span class="k">formats</span><h4>FP4 went to production</h4><p>NVFP4 — E2M1 values with an E4M3 scale per 16 and an FP32 scale per tensor — runs W4A4 natively on Blackwell; MXFP4 ships in open checkpoints. llama.cpp added NVFP4 blocks in 2026. <a href="29_fp8_and_fp4.html">Ch 29</a></p></div>
+<div class="card c2"><span class="k">recovery</span><h4>Distil, don't fine-tune</h4><p>Quantization-aware distillation against the BF16 model recovers NVFP4 accuracy even after SFT and RL, where task-loss QAT struggles. <a href="13_quantization_aware_distillation.html">Ch 13</a></p></div>
+<div class="card c3"><span class="k">scales</span><h4>The innovation moved into the scale</h4><p>Four Over Six chooses each NVFP4 block's scale between two candidates; adaptive formats pick INT4 or FP4 per block. Element formats are frozen in silicon; scales are not. <a href="02_number_formats.html">Ch 2</a></p></div>
+<div class="card c4"><span class="k">transforms</span><h4>Rotations matter less, but not nowhere</h4><p>Block-scaled floats absorb much of what Hadamard rotations fixed for INT4 W4A4; MXFP4 and integer targets still benefit. <a href="27_rotation_methods.html">Ch 27</a></p></div>
+<div class="card c5"><span class="k">training</span><h4>4-bit pretraining works</h4><p>Multi-trillion-token NVFP4 pretraining matches FP8 using random Hadamard transforms, 2-D block scales and stochastic rounding on gradients. <a href="29_fp8_and_fp4.html">Ch 29</a></p></div>
+<div class="card c6"><span class="k">evaluation</span><h4>KL replaced perplexity</h4><p>KL-divergence to the full-precision model and top-token agreement are now the first numbers to report for LLM quantization. <a href="48_evaluating_quantized_models.html">Ch 48</a></p></div>
+</div>
+</div>
 
-1. [22 — Why LLMs Are Different](./22_why_llms_differ.md) — the roofline argument
-2. [15 — The Outlier Problem](./15_outliers.md) — the constraint everything else works around
-3. [24 — GPTQ](./24_gptq.md) → [25 — AWQ](./25_awq.md) → [26 — SmoothQuant](./26_smoothquant.md)
-4. [29 — FP8 & FP4](./29_fp8_and_fp4.md) — the native-hardware path
-5. [31 — KV-Cache Quantization](./31_kv_cache_quantization.md) — where the memory actually goes
-6. [41 — How a Quantized Matmul Runs](./41_quantized_kernels.md) — why your speedup is smaller than expected
-7. [45 — Hands-On: Quantizing an LLM](./45_handson_llm.md)
+<div class="hs">
+<div class="hs-head"><h2 id="for-agents">For agents and tools</h2><p>the same knowledge, machine-readable</p></div>
+<div class="agentbox">
+<div>
+<p>If you are an agent choosing a quantization method, start at <a href="llms.txt"><code>llms.txt</code></a>: it lists every chapter with a one-line summary and a short procedure. The method index is <a href="assets/data/methods.json"><code>assets/data/methods.json</code></a> — 65 records with year, class, target tensors, bits, calibration needs, granularity, hardware, tooling, the chapter that explains it, and its coordinates on the six axes of <a href="00_grand_overview.html">Chapter 0</a>.</p>
+<p>All lab arithmetic lives in pure functions in <code>assets/js/ql-core.js</code> and runs under Node: the same code that draws the GGUF hex dump can quantize a block for you.</p>
+</div>
+<div markdown="1">
 
-### Path C: "I run models locally with llama.cpp / Ollama"
+```python
+import json, urllib.request
+url = "https://divine-benevolence.github.io/quantization/assets/data/methods.json"
+methods = json.load(urllib.request.urlopen(url))["methods"]
+# weight-only methods that need no calibration data, newest first
+for m in sorted(methods, key=lambda m: -m["year"]):
+    if m["target"] == "W" and m["axes"]["data"] == "none":
+        print(m["year"], m["name"], "·", m["bits"], "·", m["ch"])
+```
 
-1. [04 — Granularity](./04_granularity.md) — block-wise vs channel-wise, the key idea
-2. [35 — GGUF I](./35_gguf_part1.md) — the container and the legacy block types
-3. [36 — GGUF II](./36_gguf_part2.md) — K-quants, I-quants, imatrix, and the selection table
-4. [46 — Hands-On: GGUF End to End](./46_handson_gguf.md)
-5. [48 — Evaluating Honestly](./48_evaluating_quantized_models.md) — is Q4_K_M actually good enough for you?
+</div>
+</div>
+</div>
 
-### Path D: "Something is broken and I need to fix it"
-
-1. [47 — The Debugging Playbook](./47_debugging_playbook.md) — start here, it's symptom-indexed
-2. [05 — Q/DQ in the Graph](./05_graph_representation.md) — export and semantics mismatches
-3. [06 — Calibration](./06_calibration.md) — bad calibration is the most common root cause
-4. [15 — The Outlier Problem](./15_outliers.md) — the second most common
-5. [48 — Evaluating Honestly](./48_evaluating_quantized_models.md) — make sure you're measuring the right thing
-
-### Path E: "I want the theory, properly"
-
-1. [03 — The Quantization Formula](./03_the_quantization_formula.md)
-2. [11 — Layer-wise Reconstruction PTQ](./11_reconstruction_ptq.md)
-3. [12 — QAT Foundations](./12_qat_foundations.md)
-4. [24 — GPTQ](./24_gptq.md) — the cleanest derivation in the book
-5. [27 — Rotation & Incoherence](./27_rotation_methods.md)
-6. [Appendix B — Math Reference](./appendix_b_math.md)
+<div class="hs">
+<div class="hs-head"><h2 id="companions">Companion guides</h2><p>chapters link to these where they go deeper</p></div>
+<div class="rel-grid">
+{%- assign rel = "mo,mo-atlas,langmod-qtech,langmod-dtypes,chips,inference,nvidia,weight-analysis" | split: "," -%}
+{%- for p in rel -%}{%- assign g = site.data.related[p] %}
+<a class="rel-card" href="{{ g.url }}" rel="noopener"><span class="rel-k">{% if g.site %}guide{% else %}repository{% endif %}</span><span class="rel-n">{{ g.name }}</span><span class="rel-d">{{ g.about }}</span><span class="rel-u">{{ g.url | remove: "https://" }} ↗</span></a>
+{%- endfor %}
+</div>
+</div>
 
 ---
 
