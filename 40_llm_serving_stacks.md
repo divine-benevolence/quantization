@@ -29,7 +29,7 @@ And a restaurant isn't judged by one plate. It's judged by how many tables it ca
 <div class="flow">
 <div class="fn c1"><span class="k">1 · produce</span><b>Quantize</b>llm-compressor, ModelOpt, GPTQModel, AutoRound, llama-quantize, EXL converters.</div>
 <div class="fa">→</div>
-<div class="fn c2"><span class="k">2 · store</span><b>Checkpoint format</b>compressed-tensors, GPTQ/AWQ, ModelOpt FP8/NVFP4, GGUF, EXL2/EXL3, MLX (<a href="./37_other_formats.md">Chapter 37</a>).</div>
+<div class="fn c2"><span class="k">2 · store</span><b>Checkpoint format</b>compressed-tensors, GPTQ/AWQ, ModelOpt FP8/NVFP4, GGUF, EXL2/EXL3, MLX (<a href="./37_other_formats.html">Chapter 37</a>).</div>
 <div class="fa">→</div>
 <div class="fn c3"><span class="k">3 · load</span><b>Serving engine</b>Maps the format to a quantization method and its layers.</div>
 <div class="fa">→</div>
@@ -48,7 +48,7 @@ And a restaurant isn't judged by one plate. It's judged by how many tables it ca
 Quantization touches the three serving metrics differently:
 
 <div class="compare">
-<div><h4>Prefill (time to first token)</h4><ul><li>Many tokens at once: GEMMs are <b>compute-bound</b></li><li>Only formats that change the math help — W8A8 (FP8, INT8), W4A4 (NVFP4)</li><li>W4A16 can be slightly <b>slower</b>: dequantization inside a compute-bound loop (<a href="./41_quantized_kernels.md">Chapter 41</a>)</li></ul></div>
+<div><h4>Prefill (time to first token)</h4><ul><li>Many tokens at once: GEMMs are <b>compute-bound</b></li><li>Only formats that change the math help — W8A8 (FP8, INT8), W4A4 (NVFP4)</li><li>W4A16 can be slightly <b>slower</b>: dequantization inside a compute-bound loop (<a href="./41_quantized_kernels.html">Chapter 41</a>)</li></ul></div>
 <div><h4>Decode (inter-token latency, throughput)</h4><ul><li>One token per sequence per step: <b>memory-bound</b> at small batch</li><li>Fewer weight bytes → faster steps; W4A16 shines at batch 1</li><li>Smaller weights and KV leave room for <b>more sequences</b> — the aggregate win</li></ul></div>
 </div>
 
@@ -91,7 +91,7 @@ Each engine below is described by the same five fields: the formats it **ingests
 ## llama.cpp and Ollama
 
 <dl class="spec c4">
-<dt>Ingests</dt><dd><b>GGUF only</b>: legacy, K-, I-, ternary and MXFP4 types (<a href="./35_gguf_part1.md">Chapters 35</a> and <a href="./36_gguf_part2.md">36</a>). Ollama wraps the same formats and pulls Q4_K_M by default.</dd>
+<dt>Ingests</dt><dd><b>GGUF only</b>: legacy, K-, I-, ternary and MXFP4 types (<a href="./35_gguf_part1.html">Chapters 35</a> and <a href="./36_gguf_part2.html">36</a>). Ollama wraps the same formats and pulls Q4_K_M by default.</dd>
 <dt>Kernels</dt><dd>CPU dot products of quantized weights with activations quantized to 8 bits on the fly, with Q4_0 and IQ4_NL repacked at load into interleaved layouts for AVX2/AVX-512/NEON (and AMX on Xeon). CUDA: <b>MMQ</b> integer kernels (dp4a and INT8 tensor cores on Q8_1-quantized activations), <b>MMVQ</b> for batch 1, dequantize-plus-cuBLAS for large batches. Metal, Vulkan, HIP and SYCL backends.</dd>
 <dt>On the fly</dt><dd>No: <code>llama-quantize</code> runs offline — in minutes, from a BF16 GGUF, with an imatrix and per-tensor overrides.</dd>
 <dt>KV cache</dt><dd><code>--cache-type-k</code>/<code>--cache-type-v</code> in f16, q8_0, q5_1, q5_0, q4_1, q4_0 or iq4_nl; a quantized V cache needs flash attention. Ollama: <code>OLLAMA_KV_CACHE_TYPE=q8_0</code> with <code>OLLAMA_FLASH_ATTENTION=1</code>.</dd>
@@ -292,7 +292,7 @@ OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 ollama serve       # then: ol
 
 </details>
 
-<div class="callout practice"><span class="ct">Prove the fast path</span><ul><li><b>Read the startup log</b> for the quantization method and linear kernel chosen (Marlin, Machete, CUTLASS, FP4) — and for warnings about fallbacks.</li><li><b>Profile one decode step</b> (Nsight Systems, the PyTorch profiler, or the engine's own): the GEMM kernel names say whether integer or FP8/FP4 math ran.</li><li><b>Check the KV-cache line</b>: the number of blocks or tokens the engine allocated is the concurrency you actually got.</li><li><b>Benchmark at your batch</b>, not at batch 1 — and measure quality against the BF16 model with KL divergence (<a href="./48_evaluating_quantized_models.md">Chapter 48</a>).</li></ul></div>
+<div class="callout practice"><span class="ct">Prove the fast path</span><ul><li><b>Read the startup log</b> for the quantization method and linear kernel chosen (Marlin, Machete, CUTLASS, FP4) — and for warnings about fallbacks.</li><li><b>Profile one decode step</b> (Nsight Systems, the PyTorch profiler, or the engine's own): the GEMM kernel names say whether integer or FP8/FP4 math ran.</li><li><b>Check the KV-cache line</b>: the number of blocks or tokens the engine allocated is the concurrency you actually got.</li><li><b>Benchmark at your batch</b>, not at batch 1 — and measure quality against the BF16 model with KL divergence (<a href="./48_evaluating_quantized_models.html">Chapter 48</a>).</li></ul></div>
 
 | Symptom | Likely cause | Check |
 |---|---|---|
