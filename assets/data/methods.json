@@ -1,0 +1,9 @@
+---
+layout: null
+permalink: /assets/data/methods.json
+---
+{"edition": {{ site.edition | jsonify }}, "source": "https://divine-benevolence.github.io/quantization/appendix_c_method_index.html", "methods": [
+{%- for m in site.data.methods -%}
+{"id": {{ m.id | jsonify }}, "name": {{ m.name | jsonify }}, "year": {{ m.year | jsonify }}, "authors": {{ m.authors | jsonify }}, "link": {{ m.link | jsonify }}, "class": {{ m.class | jsonify }}, "family": {{ m.family | jsonify }}, "target": {{ m.target | jsonify }}, "bits": {{ m.bits | jsonify }}, "calib": {{ m.calib | jsonify }}, "gran": {{ m.gran | jsonify }}, "hw": {{ m.hw | jsonify }}, "tools": {{ m.tools | jsonify }}, "ch": {{ m.ch | jsonify }}, "what": {{ m.what | jsonify }}, "axes": {{ m.axes | jsonify }}}{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+]}
