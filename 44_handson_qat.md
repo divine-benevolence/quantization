@@ -28,7 +28,7 @@ A quantized network races in heavy shoes: every number it uses gets rounded. Pos
 <div class="flow">
 <div class="fn c1"><span class="k">forward</span><b>Fake-quantize</b>Weights and layer inputs are rounded to the target grid and dequantized: the network computes with the values it will deploy with.</div>
 <div class="fa">→</div>
-<div class="fn c2"><span class="k">loss</span><b>Task loss</b>Cross-entropy (or distillation against the float model, <a href="./13_quantization_aware_distillation.md">Chapter 13</a>).</div>
+<div class="fn c2"><span class="k">loss</span><b>Task loss</b>Cross-entropy (or distillation against the float model, <a href="./13_quantization_aware_distillation.html">Chapter 13</a>).</div>
 <div class="fa">→</div>
 <div class="fn c3"><span class="k">backward</span><b>Straight through</b>Rounding is treated as the identity inside the clipping range, as zero outside it.</div>
 <div class="fa">→</div>

@@ -39,7 +39,7 @@ There are two ways to follow along. On your own computer you can quantize two fa
 <div class="fa">→</div>
 <div class="fn c6"><span class="k">6</span><b>Measure</b>Top-1, logit SQNR, and SQNR layer by layer.</div>
 <div class="fa">→</div>
-<div class="fn c1"><span class="k">7</span><b>Escalate</b>Only if needed: the ladder of <a href="./18_cnn_ptq_practice.md">Chapter 18</a>.</div>
+<div class="fn c1"><span class="k">7</span><b>Escalate</b>Only if needed: the ladder of <a href="./18_cnn_ptq_practice.html">Chapter 18</a>.</div>
 </div>
 
 <div class="compare">

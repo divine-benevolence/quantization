@@ -416,6 +416,17 @@ mjx-container { color: var(--ink); }
 .mapping .m-t { color: var(--ink-2); background: var(--bg); align-self: stretch; display: flex; align-items: center; }
 .mapping .m-t code { font-size: .8em; }
 .mapping > div.m-h > * { font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); font-weight: 400; padding-top: .45rem; padding-bottom: .45rem; }
+/* decision tree: question nodes, labelled branches, recipe leaves */
+.dtree { margin: 1.3rem 0 1.8rem; font-family: var(--f-ui); font-size: .87rem; line-height: 1.5; }
+.dtree .dq { border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); padding: .6rem .8rem .5rem; }
+.dtree .dq > b { display: block; color: var(--ink); margin-bottom: .35rem; }
+.dtree .da { margin: .3rem 0 .45rem .35rem; padding-left: .9rem; border-left: 2px solid var(--rule-2); }
+.dtree .dl { display: block; margin-bottom: .2rem; font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--acc); }
+.dtree .dr { --c: var(--ink-3); padding: .45rem .7rem; border-left: 3px solid var(--c); border-radius: 4px; background: var(--bg); color: var(--ink-2); }
+.dtree .dr b { color: var(--ink); }
+.dtree .dr a { white-space: nowrap; }
+.dtree .dr.c1 { --c: var(--c1); } .dtree .dr.c2 { --c: var(--c2); } .dtree .dr.c3 { --c: var(--c3); } .dtree .dr.c4 { --c: var(--c4); } .dtree .dr.c5 { --c: var(--c5); } .dtree .dr.c6 { --c: var(--c6); }
+.dtree .dq .dq { margin-top: .1rem; }
 /* spec sheet: one toolchain (or tool) described by the same fields every time */
 .spec { --c: var(--ink-3); display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); margin: 1.1rem 0 1.7rem; border: 1px solid var(--rule); border-left: 3px solid var(--c); border-radius: var(--r); background: var(--surface); font-family: var(--f-ui); font-size: .86rem; line-height: 1.5; overflow: hidden; }
 .spec.c1 { --c: var(--c1); } .spec.c2 { --c: var(--c2); } .spec.c3 { --c: var(--c3); } .spec.c4 { --c: var(--c4); } .spec.c5 { --c: var(--c5); } .spec.c6 { --c: var(--c6); }
