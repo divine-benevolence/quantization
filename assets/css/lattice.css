@@ -416,6 +416,11 @@ mjx-container { color: var(--ink); }
 .mapping .m-t { color: var(--ink-2); background: var(--bg); align-self: stretch; display: flex; align-items: center; }
 .mapping .m-t code { font-size: .8em; }
 .mapping > div.m-h > * { font-family: var(--f-mono); font-size: .6rem; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); font-weight: 400; padding-top: .45rem; padding-bottom: .45rem; }
+/* method index tables (Appendix C) */
+.prose table.mtable { font-size: .74rem; }
+.prose table.mtable td:first-child { min-width: 15rem; width: 34%; }
+.prose table.mtable td small { display: block; margin-top: .2rem; color: var(--ink-3); font-size: .7rem; line-height: 1.45; }
+.prose table.mtable .mt-a { display: block; color: var(--ink-3); font-size: .68rem; }
 /* decision tree: question nodes, labelled branches, recipe leaves */
 .dtree { margin: 1.3rem 0 1.8rem; font-family: var(--f-ui); font-size: .87rem; line-height: 1.5; }
 .dtree .dq { border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); padding: .6rem .8rem .5rem; }
