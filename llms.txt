@@ -1,0 +1,33 @@
+---
+layout: null
+permalink: /llms.txt
+---
+# {{ site.title }}
+
+> {{ site.description }}
+
+Edition: {{ site.edition }}. Every page is static HTML at {{ site.url }}{{ site.baseurl }}/ and its Markdown source is in the repository.
+
+## A procedure for choosing a quantization method
+
+1. Name the constraint: target hardware, model class, available data (none, calibration samples, training budget) and objective (fit in memory, decode latency, prefill latency, throughput). The decision trees are in {{ site.url }}{{ site.baseurl }}/49_decision_guide.html
+2. Let the hardware choose the format: only formats with native kernels on the target save arithmetic ({{ site.url }}{{ site.baseurl }}/39_deployment_toolchains.html, {{ site.url }}{{ site.baseurl }}/41_quantized_kernels.html, {{ site.url }}{{ site.baseurl }}/appendix_d_hardware_matrix.html).
+3. Start at 8 bits (FP8 or INT8 with per-channel weights) as the near-lossless baseline; step down only as needed.
+4. Calibrate on a few hundred samples that look like deployment data; fix activation outliers (SmoothQuant, rotations, per-token or 16-bit activations) before lowering bits.
+5. For weight-only 4-bit LLMs prefer GPTQ or AWQ over round-to-nearest; for GGUF compute an importance matrix.
+6. Quantize the KV cache when context or concurrency matters.
+7. Evaluate against the original model: KL divergence and top-token agreement on held-out text, plus paired task statistics; never perplexity alone ({{ site.url }}{{ site.baseurl }}/48_evaluating_quantized_models.html).
+8. Prove the integer or low-precision kernels ran, and measure speed at the deployment batch ({{ site.url }}{{ site.baseurl }}/43_handson_export_and_deploy.html).
+
+## Machine-readable data
+
+- Method index, {{ site.data.methods | size }} records with year, class, target tensors, bits, calibration, granularity, hardware, tooling, chapter and six-axis coordinates: {{ site.url }}{{ site.baseurl }}/assets/data/methods.json
+- Search index of every page, section, lab and method: {{ site.url }}{{ site.baseurl }}/assets/data/search.json
+- Lab arithmetic as pure JavaScript functions (runs under Node): {{ site.url }}{{ site.baseurl }}/assets/js/ql-core.js
+
+## Pages
+{% for item in site.navigation %}{% if item.url == "" %}
+### {{ item.title }}
+{% elsif item.url != "/" %}{% assign path = item.url | remove_first: "/" | append: ".md" %}{% assign pg = site.pages | where: "path", path | first %}
+- [{{ item.title }}]({{ site.url }}{{ site.baseurl }}{{ item.url }}.html): {{ pg.description | default: "" | strip_newlines }}
+{% endif %}{% endfor %}

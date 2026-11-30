@@ -1,6 +1,6 @@
 ---
 title: "The Lab Bench"
-description: "Every interactive lab in the book in one place — 54 configurable instruments, from a ruler with too few marks to GPTQ's column-by-column update and a GGUF hex dump."
+description: "Every interactive lab in the book in one place — 57 configurable instruments, from a ruler with too few marks to GPTQ's column-by-column update and a GGUF hex dump."
 wide: true
 ---
 
@@ -8,7 +8,7 @@ wide: true
 
 # The Lab Bench
 
-<p class="hh-dek">Fifty-four instruments, each a small, exact model of one idea. Their arithmetic lives in pure functions in <code>assets/js/ql-core.js</code>, tested against the numbers printed in the chapters by <code>tools/test_labs.js</code>. Every lab has presets, guided experiments, a link button that encodes its exact configuration in the URL, and figure and data export. Each one also lives in its chapter, next to the text that explains it.</p>
+<p class="hh-dek">Fifty-seven instruments, each a small, exact model of one idea. Their arithmetic lives in pure functions in <code>assets/js/ql-core.js</code>, tested against the numbers printed in the chapters by <code>tools/test_labs.js</code>. Every lab has presets, guided experiments, a link button that encodes its exact configuration in the URL, and figure and data export. Each one also lives in its chapter, next to the text that explains it.</p>
 
 <div class="bench">
 {%- for lab in site.data.labs %}

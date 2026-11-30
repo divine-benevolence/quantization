@@ -1,7 +1,7 @@
 ---
 title: "Quantization — The Deep Guide"
 permalink: /
-description: "How neural networks are compressed into integers and small floats — from a ruler with too few marks to GPTQ, rotations, NVFP4 and GGUF K-quants. Fifty chapters that each climb six rungs, from a six-year-old's story to the research frontier, with 54 configurable labs. Edition of November 2026."
+description: "How neural networks are compressed into integers and small floats — from a ruler with too few marks to GPTQ, rotations, NVFP4 and GGUF K-quants. Fifty chapters that each climb six rungs, from a six-year-old's story to the research frontier, with 57 configurable labs. Edition of November 2026."
 ---
 
 # Quantization — The Deep Guide
@@ -10,7 +10,7 @@ description: "How neural networks are compressed into integers and small floats 
 <div class="hh-left">
 <div class="hh-kicker">The deep guide · <b>edition of November 2026</b></div>
 <h1 class="hh-title">Quanti<span class="q">z</span>ation<span class="stair" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
-<p class="hh-dek">How a neural network survives being rounded. Fifty chapters, each told six ways — from the version you would tell a six-year-old to the derivation and the research frontier — with fifty-four live, configurable labs that let you turn every knob yourself.</p>
+<p class="hh-dek">How a neural network survives being rounded. Fifty chapters, each told six ways — from the version you would tell a six-year-old to the derivation and the research frontier — with fifty-seven live, configurable labs that let you turn every knob yourself.</p>
 <div class="hh-cta">
 <a class="primary" href="00_grand_overview.html">Start at the beginning →</a>
 <a href="03_the_quantization_formula.html">The formula, derived</a>
@@ -20,8 +20,9 @@ description: "How neural networks are compressed into integers and small floats 
 <div class="hh-stats">
 <div class="hh-stat"><b>50</b><span>chapters</span></div>
 <div class="hh-stat"><b>6</b><span>rungs each</span></div>
-<div class="hh-stat"><b>54</b><span>live labs</span></div>
+<div class="hh-stat"><b>57</b><span>live labs</span></div>
 <div class="hh-stat"><b>65</b><span>methods indexed</span></div>
+<div class="hh-stat"><b>60</b><span>experiments that run</span></div>
 </div>
 </div>
 <div class="lab" data-lab="poster" data-title="Fig. 0 — every quantizer is a posterizer"><noscript>A painted scene quantized to 1–8 bits per colour channel, with dithering and a learned palette.</noscript></div>
@@ -64,7 +65,7 @@ description: "How neural networks are compressed into integers and small floats 
 <a href="{{ lab.ch }}.html#lab-{{ lab.name }}"><span class="wk">{{ lab.kind }} · ch {{ lab.ch | split: "_" | first }}</span><b>{{ lab.title }}</b>{{ lab.desc }}</a>
 {%- endfor %}
 </div>
-<p class="lab-note"><a href="labs.html">All 54 labs on one page →</a></p>
+<p class="lab-note"><a href="labs.html">All 57 labs on one page →</a></p>
 </div>
 
 <div class="hs">
