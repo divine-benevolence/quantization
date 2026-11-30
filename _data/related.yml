@@ -1,38 +1,38 @@
 # Companion guides by the same author. A chapter lists the ones it relates to in front matter:
 #   related:
 #     - { id: mo-ptq, why: "One sentence on what the reader will find there." }
-mo:               { name: "Model Optimization — The Field Atlas", url: "https://karam-nus.github.io/model-optimization/", site: true, about: "99 techniques for making networks smaller and faster; quantization is one family among ten" }
-mo-landscape:     { name: "MO · The Optimization Landscape", url: "https://karam-nus.github.io/model-optimization/01_landscape.html", site: true, about: "Where quantization sits among pruning, distillation, compilers and hardware" }
-mo-formats:       { name: "MO · Number Formats", url: "https://karam-nus.github.io/model-optimization/02_number_formats.html", site: true, about: "The same formats from the optimization-atlas side, with a format lab" }
-mo-fund:          { name: "MO · Quantization Fundamentals", url: "https://karam-nus.github.io/model-optimization/03_quantization_fundamentals.html", site: true, about: "A compact tour of the affine map, granularity and integer GEMM" }
-mo-calib:         { name: "MO · Calibration", url: "https://karam-nus.github.io/model-optimization/04_calibration.html", site: true, about: "Calibration in the context of the full optimization stack" }
-mo-bits:          { name: "MO · Arbitrary Bit-Width", url: "https://karam-nus.github.io/model-optimization/05_arbitrary_bitwidth.html", site: true, about: "Packing, bit-serial arithmetic and odd bit-widths" }
-mo-ptq:           { name: "MO · Classic PTQ", url: "https://karam-nus.github.io/model-optimization/06_classic_ptq.html", site: true, about: "Equalization, bias correction and AdaRound as stackable techniques" }
-mo-llm:           { name: "MO · LLM Weight-Only PTQ", url: "https://karam-nus.github.io/model-optimization/07_llm_weight_only.html", site: true, about: "GPTQ, AWQ, HQQ and friends, with stacking order" }
-mo-outliers:      { name: "MO · Outliers, Rotations & W4A4", url: "https://karam-nus.github.io/model-optimization/08_outliers_and_w4a4.html", site: true, about: "SmoothQuant, QuaRot, SpinQuant and NVFP4 W4A4" }
-mo-mixed:         { name: "MO · Mixed Precision", url: "https://karam-nus.github.io/model-optimization/09_mixed_precision.html", site: true, about: "Sensitivity analysis and bit allocation" }
-mo-qat:           { name: "MO · Quantization-Aware Training", url: "https://karam-nus.github.io/model-optimization/10_qat.html", site: true, about: "QAT among the training-aware compression methods" }
-mo-kd:            { name: "MO · Distillation & QAD", url: "https://karam-nus.github.io/model-optimization/11_distillation.html", site: true, about: "Knowledge distillation and the 2026 QAD workflow" }
-mo-lora:          { name: "MO · LoRA, QLoRA & Variants", url: "https://karam-nus.github.io/model-optimization/12_lora_peft.html", site: true, about: "Adapters on quantized bases" }
-mo-sparsity:      { name: "MO · Sparsity Patterns", url: "https://karam-nus.github.io/model-optimization/13_sparsity.html", site: true, about: "2:4 and friends — the other way to skip work" }
-mo-lowrank:       { name: "MO · Low-Rank & Palettization", url: "https://karam-nus.github.io/model-optimization/15_low_rank_and_sharing.html", site: true, about: "Weight clustering and palettization, the codebook cousins" }
-mo-graph:         { name: "MO · Graph Optimization & Compilers", url: "https://karam-nus.github.io/model-optimization/18_graph_optimization.html", site: true, about: "Fusion, layout and the compilers that lower Q/DQ" }
-mo-dataflow:      { name: "MO · Dataflow vs NPU", url: "https://karam-nus.github.io/model-optimization/19_dataflow_vs_npu.html", site: true, about: "Per-layer widths on spatial hardware" }
-mo-stack:         { name: "MO · Stacking Techniques", url: "https://karam-nus.github.io/model-optimization/20_stacking.html", site: true, about: "The order in which compression techniques compose" }
-mo-tools:         { name: "MO · Toolkits & Workflows", url: "https://karam-nus.github.io/model-optimization/21_toolkits.html", site: true, about: "ModelOpt, llm-compressor, TorchAO, AIMET and others" }
-mo-eval:          { name: "MO · Evaluating & Debugging", url: "https://karam-nus.github.io/model-optimization/22_evaluation_debugging.html", site: true, about: "Evaluation across all compression families" }
-mo-atlas:         { name: "MO · The Table of 99", url: "https://karam-nus.github.io/model-optimization/atlas.html", site: true, about: "Every technique as a tile, filterable by data, hardware and stage" }
-langmod-dtypes:   { name: "LM · Data Types & Precision", url: "https://karam-nus.github.io/language-modelling/19_data_types_and_precision.html", site: true, about: "FP32 to FP4 from the LLM side" }
-langmod-qtech:    { name: "LM · Quantization Techniques", url: "https://karam-nus.github.io/language-modelling/21_quantization_techniques.html", site: true, about: "GPTQ, AWQ, GGUF, FP8 and NVFP4 for language models" }
-langmod-kv:       { name: "LM · KV Cache Optimization", url: "https://karam-nus.github.io/language-modelling/18_kv_cache_optimization.html", site: true, about: "Paging, quantizing and evicting the KV cache" }
-langmod-gpu:      { name: "LM · GPU Architecture", url: "https://karam-nus.github.io/language-modelling/24_gpu_architecture.html", site: true, about: "SMs, tensor cores, memory hierarchy and the roofline" }
-langmod-moe:      { name: "LM · Mixture of Experts", url: "https://karam-nus.github.io/language-modelling/33_mixture_of_experts.html", site: true, about: "Routing and serving MoE models" }
-langmod-serve:    { name: "LM · Serving & Deployment", url: "https://karam-nus.github.io/language-modelling/31_serving_and_deployment.html", site: true, about: "vLLM, SGLang, TensorRT-LLM in production" }
-chips:            { name: "Chips 101", url: "https://karam-nus.github.io/chips/", site: true, about: "Transistors to accelerators, memory and number formats" }
-inference:        { name: "Inference", url: "https://karam-nus.github.io/inference/", site: true, about: "HPC AI inference notes and recommendations" }
-nvidia:           { name: "NVIDIA 101", url: "https://karam-nus.github.io/nvidia/", site: true, about: "The NVIDIA stack" }
-vision:           { name: "Vision", url: "https://karam-nus.github.io/vision/", site: true, about: "Computer vision with machine learning" }
-math:             { name: "Math 101", url: "https://karam-nus.github.io/math/", site: true, about: "The mathematics underneath machine learning" }
-pytorch:          { name: "PyTorch Essentials", url: "https://karam-nus.github.io/pytorch-essentials/", site: true, about: "PyTorch 101" }
-evals:            { name: "Evals 101", url: "https://karam-nus.github.io/evals/", site: true, about: "Evaluating models" }
-weight-analysis:  { name: "Weight Analysis", url: "https://github.com/karam-nus/weight-analysis", site: false, about: "Per-channel weight distributions for models with quantization issues" }
+mo:               { name: "Model Optimization — The Field Atlas", url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "99 techniques for making networks smaller and faster; quantization is one family among ten" }
+mo-landscape:     { name: "MO · The Optimization Landscape", url: "https://divine-benevolence.github.io/model-optimization/01_landscape.html", site: true, about: "Where quantization sits among pruning, distillation, compilers and hardware" }
+mo-formats:       { name: "MO · Number Formats", url: "https://divine-benevolence.github.io/model-optimization/02_number_formats.html", site: true, about: "The same formats from the optimization-atlas side, with a format lab" }
+mo-fund:          { name: "MO · Quantization Fundamentals", url: "https://divine-benevolence.github.io/model-optimization/03_quantization_fundamentals.html", site: true, about: "A compact tour of the affine map, granularity and integer GEMM" }
+mo-calib:         { name: "MO · Calibration", url: "https://divine-benevolence.github.io/model-optimization/04_calibration.html", site: true, about: "Calibration in the context of the full optimization stack" }
+mo-bits:          { name: "MO · Arbitrary Bit-Width", url: "https://divine-benevolence.github.io/model-optimization/05_arbitrary_bitwidth.html", site: true, about: "Packing, bit-serial arithmetic and odd bit-widths" }
+mo-ptq:           { name: "MO · Classic PTQ", url: "https://divine-benevolence.github.io/model-optimization/06_classic_ptq.html", site: true, about: "Equalization, bias correction and AdaRound as stackable techniques" }
+mo-llm:           { name: "MO · LLM Weight-Only PTQ", url: "https://divine-benevolence.github.io/model-optimization/07_llm_weight_only.html", site: true, about: "GPTQ, AWQ, HQQ and friends, with stacking order" }
+mo-outliers:      { name: "MO · Outliers, Rotations & W4A4", url: "https://divine-benevolence.github.io/model-optimization/08_outliers_and_w4a4.html", site: true, about: "SmoothQuant, QuaRot, SpinQuant and NVFP4 W4A4" }
+mo-mixed:         { name: "MO · Mixed Precision", url: "https://divine-benevolence.github.io/model-optimization/09_mixed_precision.html", site: true, about: "Sensitivity analysis and bit allocation" }
+mo-qat:           { name: "MO · Quantization-Aware Training", url: "https://divine-benevolence.github.io/model-optimization/10_qat.html", site: true, about: "QAT among the training-aware compression methods" }
+mo-kd:            { name: "MO · Distillation & QAD", url: "https://divine-benevolence.github.io/model-optimization/11_distillation.html", site: true, about: "Knowledge distillation and the 2026 QAD workflow" }
+mo-lora:          { name: "MO · LoRA, QLoRA & Variants", url: "https://divine-benevolence.github.io/model-optimization/12_lora_peft.html", site: true, about: "Adapters on quantized bases" }
+mo-sparsity:      { name: "MO · Sparsity Patterns", url: "https://divine-benevolence.github.io/model-optimization/13_sparsity.html", site: true, about: "2:4 and friends — the other way to skip work" }
+mo-lowrank:       { name: "MO · Low-Rank & Palettization", url: "https://divine-benevolence.github.io/model-optimization/15_low_rank_and_sharing.html", site: true, about: "Weight clustering and palettization, the codebook cousins" }
+mo-graph:         { name: "MO · Graph Optimization & Compilers", url: "https://divine-benevolence.github.io/model-optimization/18_graph_optimization.html", site: true, about: "Fusion, layout and the compilers that lower Q/DQ" }
+mo-dataflow:      { name: "MO · Dataflow vs NPU", url: "https://divine-benevolence.github.io/model-optimization/19_dataflow_vs_npu.html", site: true, about: "Per-layer widths on spatial hardware" }
+mo-stack:         { name: "MO · Stacking Techniques", url: "https://divine-benevolence.github.io/model-optimization/20_stacking.html", site: true, about: "The order in which compression techniques compose" }
+mo-tools:         { name: "MO · Toolkits & Workflows", url: "https://divine-benevolence.github.io/model-optimization/21_toolkits.html", site: true, about: "ModelOpt, llm-compressor, TorchAO, AIMET and others" }
+mo-eval:          { name: "MO · Evaluating & Debugging", url: "https://divine-benevolence.github.io/model-optimization/22_evaluation_debugging.html", site: true, about: "Evaluation across all compression families" }
+mo-atlas:         { name: "MO · The Table of 99", url: "https://divine-benevolence.github.io/model-optimization/atlas.html", site: true, about: "Every technique as a tile, filterable by data, hardware and stage" }
+langmod-dtypes:   { name: "LM · Data Types & Precision", url: "https://divine-benevolence.github.io/language-modelling/19_data_types_and_precision.html", site: true, about: "FP32 to FP4 from the LLM side" }
+langmod-qtech:    { name: "LM · Quantization Techniques", url: "https://divine-benevolence.github.io/language-modelling/21_quantization_techniques.html", site: true, about: "GPTQ, AWQ, GGUF, FP8 and NVFP4 for language models" }
+langmod-kv:       { name: "LM · KV Cache Optimization", url: "https://divine-benevolence.github.io/language-modelling/18_kv_cache_optimization.html", site: true, about: "Paging, quantizing and evicting the KV cache" }
+langmod-gpu:      { name: "LM · GPU Architecture", url: "https://divine-benevolence.github.io/language-modelling/24_gpu_architecture.html", site: true, about: "SMs, tensor cores, memory hierarchy and the roofline" }
+langmod-moe:      { name: "LM · Mixture of Experts", url: "https://divine-benevolence.github.io/language-modelling/33_mixture_of_experts.html", site: true, about: "Routing and serving MoE models" }
+langmod-serve:    { name: "LM · Serving & Deployment", url: "https://divine-benevolence.github.io/language-modelling/31_serving_and_deployment.html", site: true, about: "vLLM, SGLang, TensorRT-LLM in production" }
+chips:            { name: "Chips 101", url: "https://divine-benevolence.github.io/chips/", site: true, about: "Transistors to accelerators, memory and number formats" }
+inference:        { name: "Inference", url: "https://divine-benevolence.github.io/inference/", site: true, about: "HPC AI inference notes and recommendations" }
+nvidia:           { name: "NVIDIA 101", url: "https://divine-benevolence.github.io/nvidia/", site: true, about: "The NVIDIA stack" }
+vision:           { name: "Vision", url: "https://divine-benevolence.github.io/vision/", site: true, about: "Computer vision with machine learning" }
+math:             { name: "Math 101", url: "https://divine-benevolence.github.io/math/", site: true, about: "The mathematics underneath machine learning" }
+pytorch:          { name: "PyTorch Essentials", url: "https://divine-benevolence.github.io/pytorch-essentials/", site: true, about: "PyTorch 101" }
+evals:            { name: "Evals 101", url: "https://divine-benevolence.github.io/evals/", site: true, about: "Evaluating models" }
+weight-analysis:  { name: "Weight Analysis", url: "https://github.com/divine-benevolence/weight-analysis", site: false, about: "Per-channel weight distributions for models with quantization issues" }

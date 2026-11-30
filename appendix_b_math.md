@@ -12,7 +12,7 @@ related:
 
 > *"The derivations, pulled out of the chapters so they can be found again."*
 
-Notation follows the book throughout: $x$ a real value, $x_q$ its integer code, $\hat x = s(x_q - z)$ the dequantized value, $s$ the scale, $z$ the zero-point, $b$ the bit-width, $\Delta = x - \hat x$ the error, $g$ the group size. Every section ends with a check that runs; [`tools/run_snippets.py`](https://github.com/karam-nus/quantization/blob/main/tools/run_snippets.py) re-executes them so the printed numbers stay true.
+Notation follows the book throughout: $x$ a real value, $x_q$ its integer code, $\hat x = s(x_q - z)$ the dequantized value, $s$ the scale, $z$ the zero-point, $b$ the bit-width, $\Delta = x - \hat x$ the error, $g$ the group size. Every section ends with a check that runs; [`tools/run_snippets.py`](https://github.com/divine-benevolence/quantization/blob/main/tools/run_snippets.py) re-executes them so the printed numbers stay true.
 
 ## B.1 Rounding noise and 6 dB per bit
 
