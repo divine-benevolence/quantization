@@ -142,7 +142,7 @@ The table below is generated from the same data as [Appendix C](./appendix_c_met
 
 | Method | Year | Data | Timing | Activations | Grid | Bits | Transform | Chapter |
 |---|:---:|---|---|---|---|---|---|:---:|
-{% for m in site.data.methods %}| **{{ m.name }}** | {{ m.year }} | {{ m.axes.data }} | {{ m.axes.time }} | {{ m.axes.act }} | {{ m.axes.grid }} | {{ m.axes.bits }} | {{ m.axes.xform }} | [{{ m.ch | split: "_" | first }}](./{{ m.ch }}.md) |
+{% for m in site.data.methods %}| **{{ m.name }}** | {{ m.year }} | {{ m.axes.data }} | {{ m.axes.time }} | {{ m.axes.act }} | {{ m.axes.grid }} | {{ m.axes.bits }} | {{ m.axes.xform }} | [{{ m.ch | split: "_" | first }}](./{{ m.ch }}.html) |
 {% endfor %}
 
 <div class="callout practice"><span class="ct">Reading a new paper</span>Place it on the six axes before reading the results. If it differs from the strongest existing method on only one axis, its comparison should isolate that axis — same data, same timing, same grid. Many published gains vanish when, say, a reconstruction method is compared against a calibration-only baseline and credited to its grid.</div>
