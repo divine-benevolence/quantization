@@ -102,7 +102,7 @@ description: "How neural networks are compressed into integers and small floats 
 
 ```python
 import json, urllib.request
-url = "https://karam-nus.github.io/quantization/assets/data/methods.json"
+url = "https://divine-benevolence.github.io/quantization/assets/data/methods.json"
 methods = json.load(urllib.request.urlopen(url))["methods"]
 # weight-only methods that need no calibration data, newest first
 for m in sorted(methods, key=lambda m: -m["year"]):

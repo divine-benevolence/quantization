@@ -2,7 +2,7 @@ title: "Quantization — The Deep Guide"
 short_title: "Quantization"
 description: "How neural networks are compressed into integers and small floats — from a ruler with too few marks to GPTQ, rotations, NVFP4 and GGUF K-quants. Every chapter climbs six rungs, from a six-year-old's story to the research frontier, with live, configurable labs. Edition of November 2026."
 baseurl: "/quantization"
-url: "https://karam-nus.github.io"
+url: "https://divine-benevolence.github.io"
 edition: "November 2026"
 
 markdown: kramdown
