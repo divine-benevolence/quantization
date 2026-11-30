@@ -1,7 +1,7 @@
 title: "Quantization — The Complete Guide"
 description: "From the Affine Map to the Accelerator: how deep networks are compressed into integers, why it works, when it breaks, and what actually runs faster. CNNs and LLMs, calibration through kernels."
 baseurl: "/quantization"
-url: "https://karam-nus.github.io"
+url: "https://divine-benevolence.github.io"
 
 markdown: kramdown
 highlighter: rouge
