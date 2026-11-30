@@ -152,4 +152,4 @@ The authoring standard for this book is checked in at [PROMPT.md](./PROMPT.md).
 
 ---
 
-*Part of a knowledge base published at [karam-nus.github.io](https://karam-nus.github.io). Companion repos: [language-modelling](https://karam-nus.github.io/language-modelling), [inference](https://karam-nus.github.io/inference), [model-optimization](https://karam-nus.github.io/model-optimization), [vision](https://karam-nus.github.io/vision).*
+*Part of a knowledge base published at [divine-benevolence.github.io](https://divine-benevolence.github.io). Companion repos: [language-modelling](https://divine-benevolence.github.io/language-modelling), [inference](https://divine-benevolence.github.io/inference), [model-optimization](https://divine-benevolence.github.io/model-optimization), [vision](https://divine-benevolence.github.io/vision).*
