@@ -834,3 +834,10 @@ python3 tools/build_bibliography.py --check               # Appendix E matches t
 ```
 
 CI also validates the generated JSON, rejects inline `style=` attributes and `.md` links inside raw HTML in Markdown sources, and checks that every internal link in the built site resolves.
+
+## Appendix — page themes and the appearance menu
+
+The reader’s appearance menu opens from an **icon-only paint-palette button** (never “Aa”, no text label). Nine themes, picked from a grid of miniatures: graph (default), paper, slate, ink, and the shared
+extras blueprint (cyanotype), phosphor (green CRT), amber (warm terminal), solder (PCB green with gold pads) and neon (synthwave glow); tokens on `:root[data-theme]`, background effects via `--bgfx`. Every
+dark theme must also be added to the single-line dark rules (accent, figure palettes, rung colours, `.story .ct`). Accents: eight fixed ones plus **Auto** (the default), which takes the theme’s signature
+accent (`--theme-acc-d`). All stored in `localStorage['ql-prefs']`.
