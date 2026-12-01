@@ -31,11 +31,11 @@
     { v: 'tokyo', name: 'Tokyo Night', bg: '#1A1B26', fg: '#C0CAF5', k: '#BB9AF7', s: '#9ECE6A', c: '#565F89' },
     { v: 'monokai', name: 'Monokai', bg: '#272822', fg: '#F8F8F2', k: '#F92672', s: '#E6DB74', c: '#8F8A70' }
   ];
-  var DEFAULTS = { theme: 'graph', accent: 'cobalt', code: 'auto', size: 'm', prose: 'serif', measure: 'normal', figs: 'lattice', codes: 'dec', motion: 'full', grid: 'on', rungs: 'color' };
+  var DEFAULTS = { theme: 'graph', accent: 'auto', code: 'auto', size: 'm', prose: 'serif', measure: 'normal', figs: 'lattice', codes: 'dec', motion: 'full', grid: 'on', rungs: 'color' };
   var saved = store.get('ql-prefs', {});
   if (!saved.theme && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) saved.theme = 'slate';
   var prefs = Object.assign({}, DEFAULTS, saved);
-  var THEME_COLOR = { graph: '#F4F5F8', paper: '#F3EEE4', slate: '#10131A', ink: '#000000' };
+  var THEME_COLOR = { graph: '#F4F5F8', paper: '#F3EEE4', slate: '#10131A', ink: '#000000', blueprint: '#0E2A4C', phosphor: '#07120A', amber: '#140C03', solder: '#0B2A21', neon: '#0D0720' };
   function applyPrefs() {
     Object.keys(DEFAULTS).forEach(function (k) { doc.setAttribute('data-' + k, prefs[k]); });
     var m = $('meta[name="theme-color"]'); if (m) m.setAttribute('content', THEME_COLOR[prefs.theme] || THEME_COLOR.graph);
@@ -48,6 +48,25 @@
   function setPref(k, v) { prefs[k] = v; var s = store.get('ql-prefs', {}); s[k] = v; store.set('ql-prefs', s); applyPrefs(); }
   UI.prefs = prefs; UI.setPref = setPref;
 
+  var THEMES = [
+    { v: 'graph', name: 'Graph', bg: '#F4F5F8', ink: '#14161B', acc: '#2B4FD8', fx: 'linear-gradient(rgba(40,70,160,.3) 1px, transparent 1px), linear-gradient(90deg, rgba(40,70,160,.3) 1px, transparent 1px)', fxs: '5px 5px' },
+    { v: 'paper', name: 'Paper', bg: '#F3EEE4', ink: '#2A251E', acc: '#2B4FD8' },
+    { v: 'slate', name: 'Slate', bg: '#10131A', ink: '#E7EAF0', acc: '#93A9FF' },
+    { v: 'ink', name: 'Ink', bg: '#000000', ink: '#F3F3F3', acc: '#93A9FF' },
+    { v: 'blueprint', name: 'Blueprint', bg: '#0E2A4C', ink: '#EEF4FF', acc: '#FFD27A', fx: 'linear-gradient(rgba(150,190,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(150,190,255,.35) 1px, transparent 1px)', fxs: '5px 5px' },
+    { v: 'phosphor', name: 'Phosphor', bg: '#07120A', ink: '#C9F5D0', acc: '#4DFF88', fx: 'repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0, rgba(0,0,0,.35) 1px, transparent 1px, transparent 3px)', fxs: 'auto' },
+    { v: 'amber', name: 'Amber', bg: '#140C03', ink: '#FFE2A8', acc: '#FFB000', fx: 'repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0, rgba(0,0,0,.35) 1px, transparent 1px, transparent 3px)', fxs: 'auto' },
+    { v: 'solder', name: 'Solder', bg: '#0B2A21', ink: '#F0ECDC', acc: '#E3B341', fx: 'radial-gradient(circle at center, rgba(227,179,65,.55) 1px, transparent 1.4px)', fxs: '5px 5px' },
+    { v: 'neon', name: 'Neon', bg: '#0D0720', ink: '#F5ECFF', acc: '#FF5FA8', fx: 'radial-gradient(40px 24px at 15% 0%, rgba(255,95,168,.55), transparent 70%), radial-gradient(40px 24px at 100% 0%, rgba(61,235,208,.4), transparent 70%)', fxs: 'auto' }
+  ];
+  var thBox = $('.themegrid');
+  if (thBox) THEMES.forEach(function (t) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'th-opt'; b.setAttribute('role', 'radio'); b.setAttribute('data-v', t.v);
+    b.style.setProperty('--pb', t.bg); b.style.setProperty('--pi', t.ink); b.style.setProperty('--pa', t.acc);
+    if (t.fx) { b.style.setProperty('--pfx', t.fx); b.style.setProperty('--pfs', t.fxs || 'auto'); }
+    b.innerHTML = '<span class="th-pv"><i></i><i></i><b></b></span><span class="th-n">' + t.name + '</span>';
+    thBox.appendChild(b);
+  });
   var ctBox = $('.codethemes');
   if (ctBox) CODE_THEMES.forEach(function (t) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'ct-opt'; b.setAttribute('role', 'radio'); b.setAttribute('data-v', t.v);
