@@ -306,7 +306,3 @@ The format list is still growing, mostly at 4 bits, and mostly by changing how t
 | RaZeR | 2025 | [arXiv:2501.04052](https://arxiv.org/abs/2501.04052) | Remapping the redundant zero of FP4 |
 | Pretraining Large Language Models with NVFP4 | NVIDIA, 2025 | [arXiv:2509.25149](https://arxiv.org/abs/2509.25149) | FP4 pretraining recipe |
 | Quartet: Native FP4 Training Can Be Optimal | Castro et al., 2025 | [arXiv:2505.14669](https://arxiv.org/abs/2505.14669) | MXFP4 training |
-
----
-
-**Next:** [Chapter 3 — The Quantization Formula, Derived](./03_the_quantization_formula.md) — how a real number becomes one of these codes.

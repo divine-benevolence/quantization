@@ -184,7 +184,3 @@ The table below is generated from the same data as [Appendix C](./appendix_c_met
 | Scaling Laws for Precision | Kumar et al., 2024 | [arXiv:2411.04330](https://arxiv.org/abs/2411.04330) | Post-training quantization degrades more with more training data |
 | Low-Bit Quantization Favors Undertrained LLMs | Ouyang et al., 2024 | [arXiv:2411.17691](https://arxiv.org/abs/2411.17691) | Quantization-induced degradation vs training tokens |
 | Quantization-Aware Distillation for NVFP4 Inference Accuracy Recovery | NVIDIA, 2026 | [arXiv:2601.20088](https://arxiv.org/abs/2601.20088) | QAD as short training with a teacher |
-
----
-
-**Next:** [Chapter 9 — Dynamic vs Static Quantization](./09_dynamic_vs_static.md) — axis 3 in depth.

@@ -31,6 +31,7 @@ include:
 
 exclude:
   - tools/
+  - CLAUDE.md
   - Gemfile
   - Gemfile.lock
   - vendor/
@@ -42,6 +43,8 @@ exclude:
 navigation:
   - { title: "Home", url: "/", n: "~" }
   - { title: "0 · Orientation", url: "" }
+  - { title: "The Big Picture", url: "/big_picture", n: "BP" }
+  - { title: "The Big Picture, Narrated", url: "/big_picture_video", n: "▶" }
   - { title: "The Whole Field on One Page", url: "/00_grand_overview", n: "00", ch: true }
   - { title: "I · Foundations", url: "" }
   - { title: "Hardware & the Q/DQ Contract", url: "/01_hardware_and_the_qdq_contract", n: "01", ch: true }
@@ -99,15 +102,16 @@ navigation:
   - { title: "The Debugging Playbook", url: "/47_debugging_playbook", n: "47", ch: true }
   - { title: "Evaluating Honestly", url: "/48_evaluating_quantized_models", n: "48", ch: true }
   - { title: "The Decision Guide", url: "/49_decision_guide", n: "49", ch: true }
+  - { title: "Instruments", url: "" }
+  - { title: "The Lab Bench", url: "/labs", n: "L" }
+  - { title: "Authoring Standard", url: "/PROMPT", n: "P" }
   - { title: "Appendices", url: "" }
   - { title: "Glossary & Symbols", url: "/appendix_a_glossary", n: "A" }
   - { title: "Math Reference", url: "/appendix_b_math", n: "B" }
   - { title: "Method Index", url: "/appendix_c_method_index", n: "C" }
   - { title: "Hardware Matrix", url: "/appendix_d_hardware_matrix", n: "D" }
-  - { title: "Bibliography", url: "/appendix_e_bibliography", n: "E" }
-  - { title: "Instruments", url: "" }
-  - { title: "The Lab Bench", url: "/labs", n: "L" }
-  - { title: "Authoring Standard", url: "/PROMPT", n: "P" }
+  # The references page is always the last page of the guide (tools/check_site.py enforces it).
+  - { title: "Bibliography & Sources", url: "/appendix_e_bibliography", n: "E" }
 
 defaults:
   - scope:

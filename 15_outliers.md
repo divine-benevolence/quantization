@@ -221,7 +221,3 @@ In Llama-family models the largest ratios usually appear at the input of `down_p
 | QuaRot | Ashkboos et al., 2024 | [arXiv:2404.00456](https://arxiv.org/abs/2404.00456) | Rotations remove outliers end to end |
 | Outlier-Safe Pre-Training for Robust 4-Bit Quantization of Large Language Models | Park et al., ACL 2025 | [arXiv:2506.19697](https://arxiv.org/abs/2506.19697) | Muon + single-scale RMSNorm + embedding projection; kurtosis and 4-bit results |
 | Transforms for LLM Quantization: the Great Inversion | 2026 | [arXiv:2608.25188](https://arxiv.org/abs/2608.25188) | Block-scaled formats vs transforms |
-
----
-
-**Next:** [Chapter 16 — Non-Uniform and Codebook Quantization](./16_nonuniform_and_codebook.md) — when the uniform grid is the wrong grid.

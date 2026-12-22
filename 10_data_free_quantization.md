@@ -232,7 +232,3 @@ model = AutoModelForCausalLM.from_pretrained("meta-llama/Llama-3.1-8B", quantiza
 | Half-Quadratic Quantization of Large Machine Learning Models | Badri & Shaji (Mobius Labs), 2023 | [mobiusml.github.io](https://mobiusml.github.io/hqq_blog/) | HQQ's zero-point optimization |
 | AIMET documentation | Qualcomm | [quic.github.io/aimet-pages](https://quic.github.io/aimet-pages/index.html) | CLE and bias-correction APIs |
 | transformers HQQ integration | Hugging Face | [huggingface.co/docs](https://huggingface.co/docs/transformers/en/quantization/hqq) | `HqqConfig` |
-
----
-
-**Next:** [Chapter 11 — Layer-wise Reconstruction PTQ](./11_reconstruction_ptq.md) — what a few hundred samples buy when you optimize against them.

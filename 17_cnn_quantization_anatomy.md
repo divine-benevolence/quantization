@@ -204,7 +204,3 @@ m = convert_pt2e(m)
 | EfficientNet-Lite | Google / TensorFlow, 2020 | [blog.tensorflow.org](https://blog.tensorflow.org/2020/03/higher-accuracy-on-vision-models-with-efficientnet-lite.html) | Architecture changes for quantization |
 | Data-Free Quantization | Nagel et al., 2019 | [arXiv:1906.04721](https://arxiv.org/abs/1906.04721) | CLE for per-tensor targets |
 | A White Paper on Neural Network Quantization | Nagel et al., 2021 | [arXiv:2106.08295](https://arxiv.org/abs/2106.08295) | CNN PTQ pipeline and debugging |
-
----
-
-**Next:** [Chapter 18 — CNN PTQ Recipes](./18_cnn_ptq_practice.md) — the canonical configuration, and the ladder when it is not enough.

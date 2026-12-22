@@ -277,7 +277,3 @@ quantize_(model, Int4WeightOnlyConfig(group_size=128))
 | ONNX DequantizeLinear (opset 21) | ONNX | [onnx.ai](https://onnx.ai/onnx/operators/onnx__DequantizeLinear.html) | `axis` and `block_size` attributes |
 | compressed-tensors | Neural Magic / Red Hat | [github.com/neuralmagic/compressed-tensors](https://github.com/neuralmagic/compressed-tensors) | Quantization strategies tensor/channel/group/block/tensor_group |
 | TorchAO API reference | PyTorch | [docs.pytorch.org/ao](https://docs.pytorch.org/ao/stable/api_reference/api_ref_quantization.html) | `quantize_` configs with `group_size` |
-
----
-
-**Next:** [Chapter 5 — Q/DQ in the Graph](./05_graph_representation.md) — how all of this is written down in a model file.

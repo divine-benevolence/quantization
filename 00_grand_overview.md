@@ -12,6 +12,8 @@ related:
 
 > *"Quantization is one formula. Everything hard about it is a choice made around that formula."*
 
+New to the field? [The Big Picture](./big_picture.md) builds the ideas of this chapter one animated scene at a time, and [its narrated version](./big_picture_video.md) explains them aloud.
+
 <div class="rung" data-r="0" data-t="Fewer marks on the ruler"></div>
 
 ## The idea in a sentence a child can say
@@ -164,7 +166,3 @@ You know PyTorch and linear algebra (matrix products, eigenvalues, the Cholesky 
 | ParetoQ | Liu et al., 2025 | [arXiv:2502.02631](https://arxiv.org/abs/2502.02631) | The sub-4-bit frontier |
 | QTIP | Tseng et al., 2024 | [arXiv:2406.11235](https://arxiv.org/abs/2406.11235) | Trellis codebooks at 2–3 bits |
 | Transforms for LLM Quantization: the Great Inversion | 2026 | [arXiv:2608.25188](https://arxiv.org/abs/2608.25188) | Block-scaled formats reduce the value of rotations |
-
----
-
-**Next:** [Chapter 1 — Hardware Compatibility & the Q/DQ Contract](./01_hardware_and_the_qdq_contract.md) — because every other choice is downstream of what your hardware can execute.
