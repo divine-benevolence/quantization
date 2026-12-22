@@ -169,7 +169,3 @@ quantize_dynamic("model.onnx", "model_dyn.onnx", weight_type=QuantType.QInt8)
 | SmoothQuant | Xiao et al., 2022 | [arXiv:2211.10438](https://arxiv.org/abs/2211.10438) | Per-token dynamic vs per-tensor static; channel outliers |
 | Massive Activations in Large Language Models | Sun et al., 2024 | [arXiv:2402.17762](https://arxiv.org/abs/2402.17762) | Token-specific extreme activations |
 | FP8 Formats for Deep Learning | Micikevicius et al., 2022 | [arXiv:2209.05433](https://arxiv.org/abs/2209.05433) | Delayed scaling in training |
-
----
-
-**Next:** [Chapter 10 — Data-Free and Zero-Shot Quantization](./10_data_free_quantization.md) — what to do when there is no data to calibrate on.

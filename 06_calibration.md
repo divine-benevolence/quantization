@@ -359,7 +359,3 @@ oneshot(model=model, dataset="open_platypus", recipe=recipe,
 | AIMET quantization schemes | Qualcomm | [quic.github.io/aimet-pages](https://quic.github.io/aimet-pages/index.html) | tf, tf_enhanced, percentile |
 | TensorRT Model Optimizer | NVIDIA | [nvidia.github.io/Model-Optimizer](https://nvidia.github.io/Model-Optimizer/) | `mtq.quantize` with a forward loop |
 | llm-compressor `oneshot` | vLLM project | [docs.vllm.ai](https://docs.vllm.ai/projects/llm-compressor/en/stable/guides/entrypoints/oneshot/) | Calibration arguments |
-
----
-
-**Next:** [Chapter 7 — Choosing What to Quantize](./07_what_to_quantize.md) — weights, activations, KV, gradients: what each buys.

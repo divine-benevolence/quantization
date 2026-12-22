@@ -424,7 +424,3 @@ The affine map is a choice, and research keeps relaxing its assumptions.
 | LiteRT (TFLite) 8-bit quantization specification | Google | [ai.google.dev](https://ai.google.dev/edge/litert/models/quantization_spec) | int8 weights restricted to [−127, 127], zero-point conventions |
 | gemmlowp: low-precision matrix multiplication | Google | [github.com/google/gemmlowp](https://github.com/google/gemmlowp) | SaturatingRoundingDoublingHighMul and RoundingDivideByPOT |
 | IEEE Standard for Floating-Point Arithmetic (IEEE 754-2019) | IEEE | [doi:10.1109/IEEESTD.2019.8766229](https://doi.org/10.1109/IEEESTD.2019.8766229) | Round-half-to-even as the default rounding |
-
----
-
-**Next:** [Chapter 4 — Granularity](./04_granularity.md) — one scale for how many numbers?

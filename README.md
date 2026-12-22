@@ -12,8 +12,9 @@ description: "How neural networks are compressed into integers and small floats 
 <h1 class="hh-title">Quanti<span class="q">z</span>ation<span class="stair" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h1>
 <p class="hh-dek">How a neural network survives being rounded. Fifty chapters, each told six ways — from the version you would tell a six-year-old to the derivation and the research frontier — with fifty-seven live, configurable labs that let you turn every knob yourself.</p>
 <div class="hh-cta">
-<a class="primary" href="00_grand_overview.html">Start at the beginning →</a>
-<a href="03_the_quantization_formula.html">The formula, derived</a>
+<a class="primary" href="big_picture.html">The Big Picture →</a>
+<a class="watch" href="big_picture_video.html">Watch the explainer</a>
+<a href="00_grand_overview.html">Start at the beginning</a>
 <a href="labs.html">The Lab Bench</a>
 <a href="49_decision_guide.html">What should I use?</a>
 </div>
@@ -43,13 +44,13 @@ description: "How neural networks are compressed into integers and small floats 
 <div class="hs">
 <div class="hs-head"><h2 id="the-course">The course</h2><p>seven parts and five appendices · the six bars next to each chapter fill as you climb its rungs</p></div>
 <div class="parts">
-{%- assign open = false -%}
+{%- assign open = false -%}{%- assign skip = false -%}
 {%- for item in site.navigation -%}
 {%- if item.url == "" -%}
-{%- if item.title == "Instruments" -%}{%- break -%}{%- endif -%}
+{%- if item.title == "Instruments" -%}{%- assign skip = true -%}{%- continue -%}{%- endif -%}{%- assign skip = false -%}
 {%- if open %}</ol></div>{% endif -%}{%- assign open = true %}
 <div class="part"><div class="part-h"><b>{{ item.title | split: " · " | first }}</b><span>{{ item.title | split: " · " | last }}</span></div><ol>
-{%- elsif item.url != "/" -%}
+{%- elsif item.url != "/" and skip == false -%}
 <li><a href="{{ item.url | relative_url }}" data-path="{{ item.url }}"><span class="rf-addr">{{ item.n }}</span><span class="ct-t">{{ item.title }}</span>{% if item.ch %}<span class="rf-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>{% endif %}</a></li>
 {%- endif -%}
 {%- endfor %}

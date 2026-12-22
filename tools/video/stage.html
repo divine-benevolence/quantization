@@ -1,0 +1,157 @@
+<!doctype html>
+<!-- The Big Picture video: one 1920×1080 frame per call to frame(t).
+     tools/render_video.js opens this file in headless Chromium, calls setup(V) with the timeline that
+     tools/build_video.py wrote, then frame(t) for every frame and screenshots the page. Scenes come from
+     assets/js/ql-bigpic.js, so the video draws exactly what the scroll page draws. Every CSS animation and
+     SMIL animation is paused and seeked to the frame's time, so the render is deterministic. -->
+<html lang="en" data-theme="slate" data-accent="auto" data-size="m" data-figs="lattice" data-motion="full" data-grid="on">
+<head>
+<meta charset="utf-8">
+<title>The Big Picture — video stage</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400..600&display=block" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/lattice.css">
+<style>
+  html, body { width: 1920px; height: 1080px; overflow: hidden; }
+  body { font-family: var(--f-ui); background-attachment: scroll; }
+  .v-top { position: absolute; left: 56px; right: 56px; top: 30px; height: 56px; display: flex; align-items: center; gap: 18px; }
+  .v-logo { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
+  .v-logo i { display: block; width: 10px; border-radius: 2px; background: var(--acc); }
+  .v-brand { font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+  .v-brand span { font-weight: 500; color: var(--ink-3); margin-left: 10px; }
+  .v-act { margin-left: auto; font-family: var(--f-mono); font-size: 19px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); font-weight: 600; }
+  .v-num { font-family: var(--f-mono); font-size: 19px; color: var(--ink-3); letter-spacing: .06em; min-width: 100px; text-align: right; }
+  .v-stage { position: absolute; left: 56px; top: 112px; width: 1236px; height: 812px; border-radius: 22px; background: var(--surface); border: 1px solid var(--rule); box-shadow: var(--shadow); overflow: hidden; }
+  .v-stage.full { width: 1808px; }
+  .v-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 14px; will-change: opacity, transform; }
+  .v-layer svg { width: 100%; height: 100%; }
+  .v-side { position: absolute; left: 1324px; top: 112px; width: 540px; height: 812px; display: flex; flex-direction: column; }
+  .v-side.hide { display: none; }
+  .v-pane { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; padding: 8px 4px 0 6px; }
+  .v-k { font-family: var(--f-mono); font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--acc); font-weight: 600; }
+  .v-h { font-size: 46px; line-height: 1.12; font-weight: 700; letter-spacing: -.025em; color: var(--ink); margin-top: -8px; }
+  .v-scale { align-self: flex-start; font-family: var(--f-mono); font-size: 17px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--raise); color: var(--ink-2); }
+  .v-lab { font-family: var(--f-mono); font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-4); margin-bottom: -10px; }
+  .v-new { display: flex; flex-wrap: wrap; gap: 10px; }
+  .v-new span { font-family: var(--f-mono); font-size: 19px; padding: 6px 14px; border-radius: 999px; background: var(--acc-soft); color: var(--ink); }
+  .v-go { display: flex; flex-direction: column; gap: 10px; }
+  .v-go div { display: grid; grid-template-columns: 74px 1fr; align-items: baseline; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--rule); background: var(--surface); font-size: 22px; color: var(--ink); line-height: 1.25; }
+  .v-go b { font-family: var(--f-mono); font-size: 18px; font-weight: 500; color: var(--acc); }
+  .v-strip { position: absolute; left: 56px; right: 56px; top: 960px; display: flex; gap: 6px; align-items: center; }
+  .v-strip i { flex: 1 1 0; height: 12px; border-radius: 3px; background: var(--rule-2); }
+  .v-strip i.past { background: var(--acc-line); }
+  .v-strip i.on { background: var(--acc); height: 18px; }
+  .v-strip .gap { flex: 0 0 14px; height: 0; }
+  .v-legend { position: absolute; left: 56px; right: 56px; top: 992px; display: flex; font-family: var(--f-mono); font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-4); }
+  .v-legend span { flex: 0 0 auto; }
+  .v-legend span.on { color: var(--acc); }
+  .v-url { position: absolute; right: 56px; top: 1030px; font-family: var(--f-mono); font-size: 15px; color: var(--ink-4); letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<div class="v-top"><div class="v-logo" aria-hidden="true"><i style="height:9px"></i><i style="height:17px"></i><i style="height:25px"></i><i style="height:34px"></i></div>
+<div class="v-brand">Quantization<span>The Big Picture</span></div><div class="v-act" id="act"></div><div class="v-num" id="num"></div></div>
+<div class="v-stage" id="stage"></div>
+<div class="v-side" id="side"></div>
+<div class="v-strip" id="strip"></div>
+<div class="v-legend" id="legend"></div>
+<div class="v-url">divine-benevolence.github.io/quantization</div>
+<script src="../../assets/js/ql-core.js"></script>
+<script src="../../assets/js/ql-bigpic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BP = window.QLBP, esc = BP.esc, ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  var V, SC, layers = {}, panes = {}, stage = document.getElementById('stage'), side = document.getElementById('side');
+  var FADE = 0.7;
+  function ease(p) { p = Math.max(0, Math.min(1, p)); return p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+
+  // V = { scenes: [{ id, start, end, k, h, scale, act, new: [], go: [{ n, t }], video }], acts: [...] }
+  window.setup = function (v) {
+    V = v; SC = v.scenes;
+    var strip = document.getElementById('strip'), legend = document.getElementById('legend'), h = '', lg = '';
+    var page = SC.filter(function (s) { return !s.video; });
+    page.forEach(function (s, i) { if (i && page[i - 1].act !== s.act) h += '<span class="gap"></span>'; h += '<i data-id="' + s.id + '"></i>'; });
+    strip.innerHTML = h;
+    // act labels sit under the first segment of their act
+    var segs = strip.querySelectorAll('i'), W = strip.getBoundingClientRect().width;
+    BP.ACTS.forEach(function (a, k) {
+      var first = page.findIndex(function (s) { return s.act === k; }), r = segs[first].getBoundingClientRect();
+      lg += '<span data-a="' + k + '" style="position:absolute;left:' + (r.left - 56) + 'px">' + esc(a) + '</span>';
+    });
+    legend.innerHTML = lg;
+    return SC.length;
+  };
+
+  function maxDelay(svg) {
+    var m = 0; svg.querySelectorAll('.in').forEach(function (g) { var d = parseFloat((g.getAttribute('style') || '').replace(/.*--d:\s*/, '')); if (d > m) m = d; });
+    return m;
+  }
+  function mount(i) {
+    if (layers[i]) return layers[i];
+    var s = SC[i], sc = BP.byId[s.id], el = document.createElement('div');
+    el.className = 'v-layer';
+    el.innerHTML = '<svg class="sc-svg" viewBox="0 0 640 420">' + sc.draw() + '</svg>';
+    var svg = el.querySelector('svg'), md = maxDelay(svg), dur = s.end - s.start;
+    // spread the build over the first ~55% of the narration, never faster than the page
+    var dk = md > 0 ? Math.max(1, Math.min(2.4, (dur * 0.55) / md)) : 1;
+    svg.style.setProperty('--dk', dk.toFixed(3));
+    el.style.opacity = 0;
+    stage.appendChild(el);
+    el.getBoundingClientRect();
+    var anims = el.getAnimations({ subtree: true });
+    anims.forEach(function (a) { a.pause(); });
+    var smil = !!svg.querySelector('animate, animateMotion, animateTransform');
+    if (smil) svg.pauseAnimations();
+    layers[i] = { el: el, svg: svg, anims: anims, smil: smil, settle: md * dk + 0.7 };
+    return layers[i];
+  }
+  function pane(i) {
+    if (panes[i]) return panes[i];
+    var s = SC[i], el = document.createElement('div'), h = '';
+    el.className = 'v-pane';
+    if (s.k) h += '<div class="v-k">scene ' + s.n + ' · ' + esc(s.k) + '</div>';
+    h += '<div class="v-h">' + esc(s.h) + '</div>';
+    if (s.scale) h += '<div class="v-scale">' + esc(s.scale) + '</div>';
+    if (s.new && s.new.length) h += '<div class="v-lab">new words</div><div class="v-new">' + s.new.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>';
+    if (s.go && s.go.length) h += '<div class="v-lab">in the guide</div><div class="v-go">' + s.go.map(function (g) { return '<div><b>' + esc(g.n) + '</b><span>' + esc(g.t) + '</span></div>'; }).join('') + '</div>';
+    el.innerHTML = h; el.style.opacity = 0;
+    side.appendChild(el);
+    panes[i] = el; return el;
+  }
+  function seek(L, lt) {
+    lt = Math.max(0, lt);
+    L.anims.forEach(function (a) { a.currentTime = lt * 1000; });
+    if (L.smil) L.svg.setCurrentTime(lt);
+  }
+
+  // draw the frame at time t (seconds); returns a signature that changes only when the picture does
+  window.frame = function (t) {
+    var i = 0; while (i < SC.length - 1 && t >= SC[i + 1].start) i++;
+    // the old scene fades out first, then the new one fades in (the new picture also builds itself)
+    var s = SC[i], lt = t - s.start, keep = {}, sig = [];
+    var pin = i > 0 ? ease((lt - 0.25) / (FADE - 0.25)) : 1, pout = 1 - ease(lt / 0.4);
+    var show = [[i, pin, 0]]; if (i > 0 && pout > 0) show.push([i - 1, pout, 1]);
+    show.forEach(function (o) {
+      var k = o[0], L = mount(k), P = pane(k), into = o[2] === 0, q = o[1];
+      keep[k] = 1;
+      var y = into ? (1 - q) * 3 : -(1 - q) * 3;
+      L.el.style.opacity = q.toFixed(3); L.el.style.transform = 'translateY(' + y.toFixed(2) + '%)';
+      P.style.opacity = q.toFixed(3); P.style.transform = 'translateY(' + (y * 0.8).toFixed(2) + '%)';
+      var l = t - SC[k].start; seek(L, l);
+      sig.push(k + ':' + q.toFixed(3) + ':' + (L.smil ? l.toFixed(3) : Math.min(l, L.settle).toFixed(3)));
+    });
+    Object.keys(layers).forEach(function (k) { if (!keep[k]) { layers[k].el.remove(); delete layers[k]; } });
+    Object.keys(panes).forEach(function (k) { if (!keep[k]) { panes[k].remove(); delete panes[k]; } });
+    var full = !!s.video;
+    stage.classList.toggle('full', full); side.classList.toggle('hide', full);
+    document.getElementById('act').textContent = 'Act ' + ROMAN[s.act] + ' · ' + BP.ACTS[s.act];
+    document.getElementById('num').textContent = s.n ? s.n + ' / ' + V.nPage : '';
+    var seen = true;
+    document.querySelectorAll('#strip i').forEach(function (b) { var on = b.getAttribute('data-id') === s.id; if (on) seen = false; b.classList.toggle('on', on); b.classList.toggle('past', seen && !on && !(s.id === 'intro')); });
+    document.querySelectorAll('#legend span').forEach(function (sp) { sp.classList.toggle('on', +sp.getAttribute('data-a') === s.act); });
+    return sig.join('|') + '|' + (full ? 'f' : 's');
+  };
+})();
+</script>
+</body>
+</html>

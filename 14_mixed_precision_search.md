@@ -221,7 +221,3 @@ model, search_state = mtq.auto_quantize(
 | TensorRT Model Optimizer: AutoQuantize | NVIDIA | [nvidia.github.io/Model-Optimizer](https://nvidia.github.io/Model-Optimizer/) | Format search under an effective-bits constraint |
 | Matryoshka Quantization | Nair et al., 2025 | [arXiv:2502.06786](https://arxiv.org/abs/2502.06786) | Nested precisions in one checkpoint |
 | MatGPTQ: Post-Training Matryoshka Quantization | 2026 | [arXiv:2602.03537](https://arxiv.org/abs/2602.03537) | One-shot nested PTQ |
-
----
-
-**Next:** [Chapter 15 — The Outlier Problem](./15_outliers.md) — the reason LLM quantization is hard.

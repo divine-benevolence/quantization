@@ -1,0 +1,735 @@
+{
+ "duration": 517.57,
+ "voice": "am_michael",
+ "nPage": 24,
+ "acts": [
+  {
+   "n": "I",
+   "title": "The idea"
+  },
+  {
+   "n": "II",
+   "title": "Foundations"
+  },
+  {
+   "n": "III",
+   "title": "Methods"
+  },
+  {
+   "n": "IV",
+   "title": "Two worlds"
+  },
+  {
+   "n": "V",
+   "title": "Shipping it"
+  }
+ ],
+ "scenes": [
+  {
+   "id": "intro",
+   "start": 0.0,
+   "end": 12.63,
+   "act": 0,
+   "n": 0,
+   "video": true,
+   "h": "Quantization: the big picture",
+   "lines": [
+    {
+     "t": 1.2,
+     "text": "This is quantization: how a neural network survives being rounded."
+    },
+    {
+     "t": 5.87,
+     "text": "In the next few minutes we will tour the whole guide, from a single weight to the kernels that make it fast."
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "start": 12.63,
+   "end": 36.561,
+   "act": 0,
+   "n": 1,
+   "video": false,
+   "h": "A model is a very long list of numbers",
+   "lines": [
+    {
+     "t": 13.23,
+     "text": "A trained model is a very long list of numbers called weights."
+    },
+    {
+     "t": 17.39,
+     "text": "Here is one: 0.73."
+    },
+    {
+     "t": 20.27,
+     "text": "Stored in 16 bits, a 70 billion parameter model needs 140 gigabytes, and one H100 GPU holds 80."
+    },
+    {
+     "t": 30.34,
+     "text": "At about 4 bits per weight, the same model is 37 gigabytes."
+    },
+    {
+     "t": 35.04,
+     "text": "It fits."
+    }
+   ]
+  },
+  {
+   "id": "ruler",
+   "start": 36.561,
+   "end": 54.102,
+   "act": 0,
+   "n": 2,
+   "video": false,
+   "h": "Quantizing is rounding to a ruler with few marks",
+   "lines": [
+    {
+     "t": 37.16,
+     "text": "4 bits give you 16 codes: picture a ruler with 16 marks."
+    },
+    {
+     "t": 41.98,
+     "text": "Every weight slides to its nearest mark."
+    },
+    {
+     "t": 44.65,
+     "text": "That jump is the quantization error, never more than half a step."
+    },
+    {
+     "t": 49.09,
+     "text": "The whole field is about choosing the marks so the network barely notices."
+    }
+   ]
+  },
+  {
+   "id": "formula",
+   "start": 54.102,
+   "end": 74.5,
+   "act": 0,
+   "n": 3,
+   "video": false,
+   "h": "One formula, two numbers: a scale and a zero-point",
+   "lines": [
+    {
+     "t": 54.7,
+     "text": "One formula does it."
+    },
+    {
+     "t": 56.31,
+     "text": "Divide by a scale, the size of one step."
+    },
+    {
+     "t": 59.39,
+     "text": "Round, add a zero-point, and clamp to the codes you have."
+    },
+    {
+     "t": 63.26,
+     "text": "Our weight: 0.73 divided by one seventh is 5.11, which rounds to 5."
+    },
+    {
+     "t": 70.63,
+     "text": "Read it back, and you get 0.714."
+    }
+   ]
+  },
+  {
+   "id": "errors",
+   "start": 74.5,
+   "end": 95.342,
+   "act": 0,
+   "n": 4,
+   "video": false,
+   "h": "Two errors that pull against each other",
+   "lines": [
+    {
+     "t": 75.1,
+     "text": "Choosing the scale is a trade."
+    },
+    {
+     "t": 77.14,
+     "text": "Stretch the ruler to the largest value, and every step gets coarse: rounding error, in green."
+    },
+    {
+     "t": 83.36,
+     "text": "Shrink it, and the rare big values get cut off: clipping error, in orange."
+    },
+    {
+     "t": 88.2,
+     "text": "For a bell-shaped tensor at 4 bits, the total is lowest at about 2.5 standard deviations."
+    }
+   ]
+  },
+  {
+   "id": "win",
+   "start": 95.342,
+   "end": 121.416,
+   "act": 0,
+   "n": 5,
+   "video": false,
+   "h": "What it buys: memory, bandwidth, math",
+   "lines": [
+    {
+     "t": 95.94,
+     "text": "Fewer bits buy three things."
+    },
+    {
+     "t": 97.91,
+     "text": "Memory: the model is 3.76 times smaller."
+    },
+    {
+     "t": 101.86,
+     "text": "Bandwidth: generating text reads every weight once per token, so the speed limit rises from about 24 tokens per second to about 90."
+    },
+    {
+     "t": 111.88,
+     "text": "And math: the H100 runs FP8 at twice its BF16 rate."
+    },
+    {
+     "t": 117.54,
+     "text": "But each win needs the right kernel on the right chip."
+    }
+   ]
+  },
+  {
+   "id": "hardware",
+   "start": 121.416,
+   "end": 144.948,
+   "act": 1,
+   "n": 6,
+   "video": false,
+   "h": "The hardware decides what is fast",
+   "lines": [
+    {
+     "t": 122.02,
+     "text": "Each chip has a menu of formats it multiplies natively."
+    },
+    {
+     "t": 126.05,
+     "text": "The A100 runs INT8 and INT4."
+    },
+    {
+     "t": 128.84,
+     "text": "The H100 adds FP8 but drops INT4."
+    },
+    {
+     "t": 132.77,
+     "text": "The B200 adds FP4."
+    },
+    {
+     "t": 135.4,
+     "text": "A format that is not on the menu still saves memory, but the multiply runs in 16 bits."
+    },
+    {
+     "t": 141.7,
+     "text": "So first, ask what is on your chip's menu."
+    }
+   ]
+  },
+  {
+   "id": "qdq",
+   "start": 144.948,
+   "end": 163.745,
+   "act": 1,
+   "n": 7,
+   "video": false,
+   "h": "Q/DQ: a promise written into the graph",
+   "lines": [
+    {
+     "t": 145.55,
+     "text": "In an exported graph, quantization appears as pairs of nodes: quantize and dequantize, Q and DQ."
+    },
+    {
+     "t": 152.97,
+     "text": "On their own, they only simulate the rounding."
+    },
+    {
+     "t": 155.95,
+     "text": "Speed arrives when the compiler folds them into one integer kernel."
+    },
+    {
+     "t": 160.57,
+     "text": "Proving that it did is part of the job."
+    }
+   ]
+  },
+  {
+   "id": "formats",
+   "start": 163.745,
+   "end": 182.181,
+   "act": 1,
+   "n": 8,
+   "video": false,
+   "h": "The alphabet: number formats",
+   "lines": [
+    {
+     "t": 164.34,
+     "text": "Next, the alphabet."
+    },
+    {
+     "t": 165.84,
+     "text": "Floating-point formats split their bits into a sign, an exponent for range, and a mantissa for precision."
+    },
+    {
+     "t": 172.95,
+     "text": "At 4 bits, INT4 spaces its marks evenly, while FP4 and NF4 crowd them near zero, where most weights live."
+    }
+   ]
+  },
+  {
+   "id": "granularity",
+   "start": 182.181,
+   "end": 203.147,
+   "act": 1,
+   "n": 9,
+   "video": false,
+   "h": "Granularity: how many numbers share one scale?",
+   "lines": [
+    {
+     "t": 182.78,
+     "text": "How many numbers share one scale?"
+    },
+    {
+     "t": 184.92,
+     "text": "One per tensor is cheap but coarse."
+    },
+    {
+     "t": 187.36,
+     "text": "One per channel, or per small group, follows the data more closely."
+    },
+    {
+     "t": 192.06,
+     "text": "But scales cost bits."
+    },
+    {
+     "t": 193.76,
+     "text": "One scale and zero-point per 128 weights adds a quarter of a bit."
+    },
+    {
+     "t": 198.88,
+     "text": "NVFP4 lands at 4.5 bits per weight."
+    }
+   ]
+  },
+  {
+   "id": "calibration",
+   "start": 203.147,
+   "end": 221.775,
+   "act": 1,
+   "n": 10,
+   "video": false,
+   "h": "Calibration: measure the range before you round",
+   "lines": [
+    {
+     "t": 203.75,
+     "text": "Activations change with every input, so we calibrate: run a few hundred samples and measure the range."
+    },
+    {
+     "t": 210.86,
+     "text": "Min-max stretches the ruler to the largest value seen."
+    },
+    {
+     "t": 214.65,
+     "text": "A clip chosen to minimize error, with the same 16 marks, cuts the error by 61 percent."
+    }
+   ]
+  },
+  {
+   "id": "targets",
+   "start": 221.775,
+   "end": 245.001,
+   "act": 1,
+   "n": 11,
+   "video": false,
+   "h": "What to quantize, and what each choice buys",
+   "lines": [
+    {
+     "t": 222.37,
+     "text": "What should you quantize?"
+    },
+    {
+     "t": 223.98,
+     "text": "Weights save memory and bandwidth."
+    },
+    {
+     "t": 226.23,
+     "text": "Activations, quantized along with the weights, make the math itself cheaper."
+    },
+    {
+     "t": 231.18,
+     "text": "The KV cache, the model's memory of the conversation, decides how much context fits: for Llama 3.1 8B, 4 gigabytes for one 32 thousand token sequence."
+    }
+   ]
+  },
+  {
+   "id": "axes",
+   "start": 245.001,
+   "end": 264.878,
+   "act": 2,
+   "n": 12,
+   "video": false,
+   "h": "Not PTQ versus QAT: six questions",
+   "lines": [
+    {
+     "t": 245.6,
+     "text": "Methods are usually split into post-training quantization and quantization-aware training."
+    },
+    {
+     "t": 251.43,
+     "text": "That is one axis out of six."
+    },
+    {
+     "t": 253.67,
+     "text": "The others ask what data a method needs, how it treats activations, what grid it uses, whether it searches bit widths, and whether it transforms the weights first."
+    }
+   ]
+  },
+  {
+   "id": "ladder",
+   "start": 264.878,
+   "end": 285.62,
+   "act": 2,
+   "n": 13,
+   "video": false,
+   "h": "The escalation ladder: climb only as far as you must",
+   "lines": [
+    {
+     "t": 265.48,
+     "text": "In practice you climb a ladder, only as far as you must."
+    },
+    {
+     "t": 269.33,
+     "text": "Round to nearest takes seconds."
+    },
+    {
+     "t": 271.32,
+     "text": "Calibration takes minutes."
+    },
+    {
+     "t": 273.26,
+     "text": "Then transforms, layer-by-layer reconstruction like GPTQ, training through the rounding, and training in low precision from the start."
+    },
+    {
+     "t": 282.85,
+     "text": "Below 3 bits, you need training."
+    }
+   ]
+  },
+  {
+   "id": "outliers",
+   "start": 285.62,
+   "end": 307.58,
+   "act": 2,
+   "n": 14,
+   "video": false,
+   "h": "The outlier problem",
+   "lines": [
+    {
+     "t": 286.22,
+     "text": "Language models have a special problem: outliers."
+    },
+    {
+     "t": 289.76,
+     "text": "One activation channel can be 60 times larger than the rest, on every token."
+    },
+    {
+     "t": 295.37,
+     "text": "It sets the step size for everyone."
+    },
+    {
+     "t": 297.71,
+     "text": "Ordinary values share just 21 of 255 codes, and almost one in five rounds to zero."
+    },
+    {
+     "t": 305.24,
+     "text": "At 4 bits, they all do."
+    }
+   ]
+  },
+  {
+   "id": "fixes",
+   "start": 307.58,
+   "end": 331.761,
+   "act": 2,
+   "n": 15,
+   "video": false,
+   "h": "Four ways to beat an outlier",
+   "lines": [
+    {
+     "t": 308.18,
+     "text": "There are four answers."
+    },
+    {
+     "t": 309.8,
+     "text": "Clip the outlier, and lose what it carried."
+    },
+    {
+     "t": 312.51,
+     "text": "Isolate it in 16 bits, at the cost of a second kernel."
+    },
+    {
+     "t": 316.7,
+     "text": "Equalize, moving the difficulty into the weights, as SmoothQuant does."
+    },
+    {
+     "t": 321.11,
+     "text": "Or rotate: a Hadamard rotation spreads the outlier across every channel."
+    },
+    {
+     "t": 326.62,
+     "text": "Equalizing and rotating leave the full-precision output unchanged."
+    }
+   ]
+  },
+  {
+   "id": "codebooks",
+   "start": 331.761,
+   "end": 349.016,
+   "act": 2,
+   "n": 16,
+   "video": false,
+   "h": "When the grid itself is wrong: codebooks",
+   "lines": [
+    {
+     "t": 332.36,
+     "text": "Sometimes the grid itself is the problem: an even grid wastes marks where there are no weights."
+    },
+    {
+     "t": 338.63,
+     "text": "A learned codebook puts its 16 points where the weights are, and cuts the error by 59 percent."
+    },
+    {
+     "t": 344.7,
+     "text": "Below 3 bits, codebooks and ternary training take over."
+    }
+   ]
+  },
+  {
+   "id": "cnn",
+   "start": 349.016,
+   "end": 371.094,
+   "act": 3,
+   "n": 17,
+   "video": false,
+   "h": "ConvNets on NPUs: the INT8 recipe",
+   "lines": [
+    {
+     "t": 349.62,
+     "text": "Now, the two worlds."
+    },
+    {
+     "t": 351.18,
+     "text": "ConvNets on phones and edge chips follow a recipe from 2018: INT8 weights per channel, INT8 activations per tensor."
+    },
+    {
+     "t": 360.36,
+     "text": "Its classic trap is depthwise convolution, where channel ranges differ 500 times."
+    },
+    {
+     "t": 366.57,
+     "text": "With one scale per tensor, the smallest channels round to nothing."
+    }
+   ]
+  },
+  {
+   "id": "roofline",
+   "start": 371.094,
+   "end": 393.345,
+   "act": 3,
+   "n": 18,
+   "video": false,
+   "h": "LLMs: generating text is a memory problem",
+   "lines": [
+    {
+     "t": 371.69,
+     "text": "Language models are different."
+    },
+    {
+     "t": 373.81,
+     "text": "Generating one token at a time does about one operation per byte of weights read, far below the H100's ridge."
+    },
+    {
+     "t": 382.58,
+     "text": "The GPU waits on memory, so shrinking the weights is the win."
+    },
+    {
+     "t": 386.93,
+     "text": "Reading a long prompt is limited by math instead, and there, lower-precision math helps."
+    }
+   ]
+  },
+  {
+   "id": "llmkit",
+   "start": 393.345,
+   "end": 412.545,
+   "act": 3,
+   "n": 19,
+   "video": false,
+   "h": "The LLM toolkit, by what it attacks",
+   "lines": [
+    {
+     "t": 393.95,
+     "text": "The guide sorts the language model toolkit by what each method attacks."
+    },
+    {
+     "t": 398.64,
+     "text": "The weights, with GPTQ and AWQ."
+    },
+    {
+     "t": 401.97,
+     "text": "The activations, with SmoothQuant and rotations."
+    },
+    {
+     "t": 405.5,
+     "text": "The format, with FP8 and FP4."
+    },
+    {
+     "t": 408.5,
+     "text": "And beyond the weights: the KV cache and fine-tuning."
+    }
+   ]
+  },
+  {
+   "id": "lineage",
+   "start": 412.545,
+   "end": 430.007,
+   "act": 3,
+   "n": 20,
+   "video": false,
+   "h": "Same ideas, both directions",
+   "lines": [
+    {
+     "t": 413.14,
+     "text": "These ideas travel both ways."
+    },
+    {
+     "t": 415.45,
+     "text": "GPTQ descends from Optimal Brain Surgeon, from 1993."
+    },
+    {
+     "t": 420.92,
+     "text": "SmoothQuant's rescaling first rescued MobileNets."
+    },
+    {
+     "t": 424.66,
+     "text": "Rotation is the exception: a genuinely transformer-specific idea."
+    }
+   ]
+  },
+  {
+   "id": "gguf",
+   "start": 430.007,
+   "end": 447.987,
+   "act": 4,
+   "n": 21,
+   "video": false,
+   "h": "Files: what the bytes on disk look like",
+   "lines": [
+    {
+     "t": 430.61,
+     "text": "Then you ship it."
+    },
+    {
+     "t": 431.88,
+     "text": "A GGUF file stores weights in small blocks."
+    },
+    {
+     "t": 435.67,
+     "text": "In Q4_0, one 16-bit scale sits right in front of 32 four-bit codes: 18 bytes, 4.5 bits per weight."
+    },
+    {
+     "t": 444.79,
+     "text": "The K-quants nest scales inside scales."
+    }
+   ]
+  },
+  {
+   "id": "kernels",
+   "start": 447.987,
+   "end": 471.748,
+   "act": 4,
+   "n": 22,
+   "video": false,
+   "h": "Kernels: where speed is won or lost",
+   "lines": [
+    {
+     "t": 448.59,
+     "text": "At run time, a kernel loads the packed weights, unpacks them in registers, and multiplies in 16 bits."
+    },
+    {
+     "t": 455.81,
+     "text": "The saving is all in memory traffic."
+    },
+    {
+     "t": 458.48,
+     "text": "In the guide's roofline model, that is 3.76 times faster at batch 1, about 2 times at batch 128, and slower than BF16 at very large batch."
+    }
+   ]
+  },
+  {
+   "id": "practice",
+   "start": 471.748,
+   "end": 492.34,
+   "act": 4,
+   "n": 23,
+   "video": false,
+   "h": "Practice: prove it ran, then measure it honestly",
+   "lines": [
+    {
+     "t": 472.35,
+     "text": "Every hands-on chapter runs the same loop: read the chip's menu, choose formats, calibrate, ship and prove the fast kernel ran, then measure."
+    },
+    {
+     "t": 481.83,
+     "text": "Measure with KL divergence and flipped answers, not perplexity alone."
+    },
+    {
+     "t": 486.75,
+     "text": "When something breaks, the debugging playbook maps each symptom to its first suspect."
+    }
+   ]
+  },
+  {
+   "id": "guide",
+   "start": 492.34,
+   "end": 506.548,
+   "act": 4,
+   "n": 24,
+   "video": false,
+   "h": "How to read this guide",
+   "lines": [
+    {
+     "t": 492.94,
+     "text": "Each of the 50 chapters climbs the same six rungs, from a story a child could follow to the research frontier."
+    },
+    {
+     "t": 500.42,
+     "text": "Choose your depth."
+    },
+    {
+     "t": 501.96,
+     "text": "57 live labs let you turn every knob yourself."
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "start": 506.548,
+   "end": 517.57,
+   "act": 4,
+   "n": 0,
+   "video": true,
+   "h": "Start reading",
+   "lines": [
+    {
+     "t": 507.15,
+     "text": "Start with chapter zero for the whole field on one page, or jump to the path that matches your work."
+    },
+    {
+     "t": 513.82,
+     "text": "Thanks for watching."
+    }
+   ]
+  }
+ ]
+}

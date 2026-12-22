@@ -287,7 +287,3 @@ TorchAO's newer `QATConfig` API wraps the same prepare/convert steps around any 
 | Quantizing deep convolutional networks for efficient inference: A whitepaper | Krishnamoorthi, 2018 | [arXiv:1806.08342](https://arxiv.org/abs/1806.08342) | QAT recipes, BN freezing |
 | Overcoming Oscillations in Quantization-Aware Training | Nagel et al., 2022 | [arXiv:2203.11086](https://arxiv.org/abs/2203.11086) | Oscillation analysis, dampening and freezing |
 | TorchAO QAT | PyTorch | [docs.pytorch.org/ao](https://docs.pytorch.org/ao/stable/) | QAT prepare/convert APIs |
-
----
-
-**Next:** [Chapter 13 — Quantization-Aware Distillation](./13_quantization_aware_distillation.md) — a better target than the task loss.

@@ -1,0 +1,108 @@
+WEBVTT
+Kind: chapters
+Language: en
+
+intro
+00:00:00.000 --> 00:00:12.630
+Quantization: the big picture
+
+numbers
+00:00:12.630 --> 00:00:36.561
+A model is a very long list of numbers
+
+ruler
+00:00:36.561 --> 00:00:54.102
+Quantizing is rounding to a ruler with few marks
+
+formula
+00:00:54.102 --> 00:01:14.500
+One formula, two numbers: a scale and a zero-point
+
+errors
+00:01:14.500 --> 00:01:35.342
+Two errors that pull against each other
+
+win
+00:01:35.342 --> 00:02:01.416
+What it buys: memory, bandwidth, math
+
+hardware
+00:02:01.416 --> 00:02:24.948
+The hardware decides what is fast
+
+qdq
+00:02:24.948 --> 00:02:43.745
+Q/DQ: a promise written into the graph
+
+formats
+00:02:43.745 --> 00:03:02.181
+The alphabet: number formats
+
+granularity
+00:03:02.181 --> 00:03:23.147
+Granularity: how many numbers share one scale?
+
+calibration
+00:03:23.147 --> 00:03:41.775
+Calibration: measure the range before you round
+
+targets
+00:03:41.775 --> 00:04:05.001
+What to quantize, and what each choice buys
+
+axes
+00:04:05.001 --> 00:04:24.878
+Not PTQ versus QAT: six questions
+
+ladder
+00:04:24.878 --> 00:04:45.620
+The escalation ladder: climb only as far as you must
+
+outliers
+00:04:45.620 --> 00:05:07.580
+The outlier problem
+
+fixes
+00:05:07.580 --> 00:05:31.761
+Four ways to beat an outlier
+
+codebooks
+00:05:31.761 --> 00:05:49.016
+When the grid itself is wrong: codebooks
+
+cnn
+00:05:49.016 --> 00:06:11.094
+ConvNets on NPUs: the INT8 recipe
+
+roofline
+00:06:11.094 --> 00:06:33.345
+LLMs: generating text is a memory problem
+
+llmkit
+00:06:33.345 --> 00:06:52.545
+The LLM toolkit, by what it attacks
+
+lineage
+00:06:52.545 --> 00:07:10.007
+Same ideas, both directions
+
+gguf
+00:07:10.007 --> 00:07:27.987
+Files: what the bytes on disk look like
+
+kernels
+00:07:27.987 --> 00:07:51.748
+Kernels: where speed is won or lost
+
+practice
+00:07:51.748 --> 00:08:12.340
+Practice: prove it ran, then measure it honestly
+
+guide
+00:08:12.340 --> 00:08:26.548
+How to read this guide
+
+outro
+00:08:26.548 --> 00:08:37.570
+Start reading
+
