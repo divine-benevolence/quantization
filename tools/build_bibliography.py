@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Assemble Appendix E from every chapter's References table.
 
-Each chapter ends with a table  | Source | Authors / Org, Year | Link | What this chapter takes from it |.
+Each chapter ends with a table  | Source | Authors / Org, Year | Link | What this chapter takes from it |,
+and so do the two Big Picture pages (big_picture.md, big_picture_video.md).
 This script collects the rows, merges duplicates (same link), groups each source under the part of the
 book that cites it first, lists every citing chapter, and rewrites the generated section of
 appendix_e_bibliography.md between the BEGIN/END markers.
@@ -19,6 +20,9 @@ PARTS = [(0, 0, "Orientation"), (1, 7, "Part I — Foundations"), (8, 16, "Part 
          (17, 21, "Part III — CNN and Vision Quantization"), (22, 34, "Part IV — LLM Quantization"),
          (35, 37, "Part V — Formats and Serialization"), (38, 41, "Part VI — Frameworks and Kernels"),
          (42, 49, "Part VII — Practice")]
+# pages outside the numbered chapters that also carry a References table: file → label in the "Cited in" column
+EXTRA = {"big_picture": "BP", "big_picture_video": "Video"}
+START = "Start here — The Big Picture"
 BEGIN, END = "<!-- BEGIN GENERATED: do not edit by hand; run tools/build_bibliography.py -->", "<!-- END GENERATED -->"
 
 
@@ -31,8 +35,10 @@ def norm(url):
 
 def rows():
     out = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "[0-9][0-9]_*.md"))):
-        name = os.path.basename(path)[:-3]; num = int(name[:2]); src = open(path, encoding="utf-8").read()
+    paths = sorted(glob.glob(os.path.join(ROOT, "[0-9][0-9]_*.md"))) + [os.path.join(ROOT, f + ".md") for f in EXTRA]
+    for path in paths:
+        name = os.path.basename(path)[:-3]; num = int(name[:2]) if name[:2].isdigit() else None
+        src = open(path, encoding="utf-8").read()
         m = re.search(r"^## References\s*\n(.*?)(?=^## |\Z)", src, re.S | re.M)
         if not m:
             continue
@@ -46,6 +52,16 @@ def rows():
     return out
 
 
+def first(e):
+    """The chapter a source is grouped under: the first numbered chapter citing it, or -1 if only the Big Picture does."""
+    nums = [c for c, _ in e["chs"] if c is not None]
+    return min(nums) if nums else -1
+
+
+def cite(c, f):
+    return f"[{c}](./{f}.md)" if c is not None else f"[{EXTRA[f]}](./{f}.md)"
+
+
 def build():
     merged = {}
     for r in rows():
@@ -53,15 +69,16 @@ def build():
         e = merged.setdefault(key, {**r, "chs": []})
         if (r["ch"], r["file"]) not in e["chs"]:
             e["chs"].append((r["ch"], r["file"]))
-    entries = sorted(merged.values(), key=lambda e: (min(c for c, _ in e["chs"]), e["title"].lower()))
-    md = [BEGIN, "", f"**{len(entries)} sources**, cited {sum(len(e['chs']) for e in entries)} times across the chapters.", ""]
-    for lo, hi, part in PARTS:
-        group = [e for e in entries if lo <= min(c for c, _ in e["chs"]) <= hi]
+    entries = sorted(merged.values(), key=lambda e: (first(e), e["title"].lower()))
+    n_cites = sum(len(e["chs"]) for e in entries)
+    md = [BEGIN, "", f"**{len(entries)} sources**, cited {n_cites} times across the chapters and the Big Picture.", ""]
+    for lo, hi, part in [(-1, -1, START)] + PARTS:
+        group = [e for e in entries if lo <= first(e) <= hi]
         if not group:
             continue
         md += [f"## {part}", "", "| Source | Authors / Org, Year | Link | Why it matters | Cited in |", "|---|---|---|---|---|"]
         for e in group:
-            cites = ", ".join(f"[{c}](./{f}.md)" for c, f in sorted(e["chs"]))
+            cites = ", ".join(cite(c, f) for c, f in sorted(e["chs"], key=lambda x: (x[0] is None, x[0] or 0, x[1])))
             md.append(f"| {e['title']} | {e['who']} | {e['link_md']} | {e['note']} | {cites} |")
         md.append("")
     md.append(END)

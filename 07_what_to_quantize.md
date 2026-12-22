@@ -228,7 +228,3 @@ recipe = QuantizationModifier(
 | Optimizing Inference for Long Context and Large Batch Sizes with NVFP4 KV Cache | NVIDIA, 2025 | [developer.nvidia.com](https://developer.nvidia.com/blog/optimizing-inference-for-long-context-and-large-batch-sizes-with-nvfp4-kv-cache/) | NVFP4 KV cache |
 | DeepSeek-V2 (multi-head latent attention) | DeepSeek-AI, 2024 | [arXiv:2405.04434](https://arxiv.org/abs/2405.04434) | Latent KV cache |
 | llm-compressor | vLLM project | [github.com/vllm-project/llm-compressor](https://github.com/vllm-project/llm-compressor) | Ignore lists and schemes |
-
----
-
-**Next:** [Chapter 8 — Beyond PTQ vs QAT](./08_method_taxonomy.md) — the six axes that actually separate quantization methods.

@@ -325,7 +325,3 @@ For ONNX Runtime, enable profiling (`sess_options.enable_profiling = True`) and 
 | ONNX QuantizeLinear / DequantizeLinear | ONNX | [onnx.ai](https://onnx.ai/onnx/operators/onnx__QuantizeLinear.html) | Q/DQ semantics, axis and block_size |
 | DeepSeek-V3 Technical Report | DeepSeek-AI, 2024 | [arXiv:2412.19437](https://arxiv.org/abs/2412.19437) | FP8 GEMM accumulation promotion |
 | Transforms for LLM Quantization: the Great Inversion | 2026 | [arXiv:2608.25188](https://arxiv.org/abs/2608.25188) | Rotations matter less under block-scaled formats |
-
----
-
-**Next:** [Chapter 2 — Number Formats & Bit Layouts](./02_number_formats.md) — the alphabet the hardware reads.

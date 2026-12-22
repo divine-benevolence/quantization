@@ -1,0 +1,471 @@
+# The Big Picture: one source for the scroll page (big_picture.md), the narrated video (tools/build_video.py)
+# and its transcript (big_picture_video.md).
+#   acts[i]       the five acts; `from` is the first scene of the act (tools/test_labs.js checks it against ql-bigpic.js)
+#   scenes[k]     id (= the scene in assets/js/ql-bigpic.js), k (the card's kicker), h (card title),
+#                 p (card paragraphs, HTML), new (terms the card introduces), go (chapter slugs it links to),
+#                 say (the narration, one caption per item; tools/build_video.py respells acronyms for the voice)
+#   video: true   a scene that only the video shows (the title card and the end card)
+# Every number here is computed in ql-bigpic.js and checked in tools/test_labs.js.
+
+acts:
+  - { n: "I", from: numbers, title: "The idea", dek: "What quantization is, what it costs and what it buys, in five scenes." }
+  - { n: "II", from: hardware, title: "Foundations", dek: "The vocabulary every chapter uses: the hardware, Q/DQ, formats, granularity, calibration, and what to quantize. This is Part I of the guide." }
+  - { n: "III", from: axes, title: "Methods", dek: "How to choose a method, how far to climb, and the two hard problems: outliers and very low bit widths. This is Part II." }
+  - { n: "IV", from: cnn, title: "Two worlds", dek: "ConvNets on NPUs and LLMs on GPUs: the same ideas under very different pressure. These are Parts III and IV." }
+  - { n: "V", from: gguf, title: "Shipping it", dek: "Files, kernels, and the loop that proves it worked. These are Parts V to VII." }
+
+# one line per part of the guide, for the map below the stage (keyed by the part's number in the navigation)
+parts:
+  "0": "Start here: this page, its narrated version, and the whole field on one page."
+  "I": "The vocabulary: what the chip runs, the formats, the formula, where scales live, Q/DQ, calibration, what to quantize."
+  "II": "Choosing and climbing: the six axes, dynamic and static, data-free, reconstruction, QAT, distillation, mixed precision, outliers, codebooks."
+  "III": "ConvNets and vision: what breaks, PTQ and QAT recipes, detection and segmentation, vision transformers."
+  "IV": "Large language models: why they differ, the weight and activation methods, FP8 and FP4, 2-bit, the KV cache, fine-tuning, MoE, and what transfers back."
+  "V": "Files: GGUF byte by byte, K-quants and i-quants, and every other format."
+  "VI": "Frameworks and kernels: PyTorch, vendor and edge toolchains, LLM serving stacks, how a quantized matmul runs."
+  "VII": "Practice: five hands-on projects, the debugging playbook, honest evaluation, and the decision guide."
+  "Instruments": "The Lab Bench with all 57 labs, and the standard every chapter is written to."
+  "Appendices": "Glossary, math, the method index, the hardware matrix, and every source the guide uses."
+scenes:
+  - id: intro
+    video: true
+    say:
+      - "This is quantization: how a neural network survives being rounded."
+      - "In the next few minutes we will tour the whole guide, from a single weight to the kernels that make it fast."
+
+  - id: numbers
+    k: "the problem"
+    h: "A model is a very long list of numbers"
+    p:
+      - >-
+        A trained network is mostly <b>weights</b>: billions of numbers learned in training. Today each one is
+        usually stored in <b>BF16</b>, a 16-bit floating-point format. A 70-billion-parameter model therefore needs
+        140 GB for its weights alone, and one H100 GPU has 80 GB of memory.
+      - >-
+        <b>Quantization</b> stores each number with fewer <b>bits</b>. At about 4.25 bits per weight (4 bits, plus a
+        little for the scales you will meet in scene 9) the same model is 37.2 GB, and it fits.
+    new: [weight, bit, BF16, quantization]
+    go: [00_grand_overview]
+    say:
+      - "A trained model is a very long list of numbers called weights. Here is one: 0.73."
+      - "Stored in 16 bits, a 70 billion parameter model needs 140 gigabytes, and one H100 GPU holds 80."
+      - "At about 4 bits per weight, the same model is 37 gigabytes. It fits."
+
+  - id: ruler
+    k: "the idea"
+    h: "Quantizing is rounding to a ruler with few marks"
+    p:
+      - >-
+        With 4 bits you can write only 16 different codes, so you get a ruler with 16 marks. Each weight moves to its
+        nearest mark. The distance it moves is the <b>quantization error</b>, and it is never more than half a
+        <b>step</b>.
+      - >-
+        With 8 bits the ruler has 256 marks and its steps are 18 times finer (1/127 instead of 1/7). The whole guide
+        is about where to put the marks so that the network barely notices the move.
+    new: [quantization error, step]
+    go: [03_the_quantization_formula]
+    say:
+      - "4 bits give you 16 codes: picture a ruler with 16 marks. Every weight slides to its nearest mark."
+      - "That jump is the quantization error, never more than half a step."
+      - "The whole field is about choosing the marks so the network barely notices."
+
+  - id: formula
+    k: "the formula"
+    h: "One formula, two numbers: a scale and a zero-point"
+    p:
+      - >-
+        Every quantizer in the guide is a version of one formula. Divide by a <b>scale</b> <i>s</i> (the size of one
+        step), round, add a <b>zero-point</b> <i>z</i> (the code that stands for 0), and <b>clamp</b> to the codes you
+        have. To read a value back, undo it: subtract <i>z</i>, multiply by <i>s</i>.
+      - >-
+        Follow 0.73 through it with s = 1/7: 0.73 / s = 5.11, which rounds to code 5, stored as 0101. Reading it back
+        gives 5/7 ≈ 0.714, an error of 0.016.
+    new: [scale, zero-point, clamp]
+    go: [03_the_quantization_formula]
+    say:
+      - "One formula does it. Divide by a scale, the size of one step. Round, add a zero-point, and clamp to the codes you have."
+      - "Our weight: 0.73 divided by one seventh is 5.11, which rounds to 5. Read it back, and you get 0.714."
+
+  - id: errors
+    k: "the trade-off"
+    h: "Two errors that pull against each other"
+    p:
+      - >-
+        Picking the scale means picking the range the ruler covers. Cover a wide range and the steps are coarse:
+        more <b>rounding error</b>. Cover a narrow range and the rare large values fall off the end of the ruler:
+        <b>clipping error</b>.
+      - >-
+        For a bell-shaped tensor at 4 bits the total is lowest when the range stops at about 2.56 standard
+        deviations, well inside the largest value. Many of the guide's methods are cleverer ways of winning this
+        trade.
+    new: [rounding error, clipping error, clipping range]
+    go: [03_the_quantization_formula, 06_calibration]
+    say:
+      - "Choosing the scale is a trade. Stretch the ruler to the largest value, and every step gets coarse: rounding error, in green."
+      - "Shrink it, and the rare big values get cut off: clipping error, in orange."
+      - "For a bell-shaped tensor at 4 bits, the total is lowest at about 2.5 standard deviations."
+
+  - id: win
+    k: "the payoff"
+    h: "What it buys: memory, bandwidth, math"
+    p:
+      - >-
+        Fewer bits buy three different things. <b>Memory</b>: the model fits on smaller or fewer devices.
+        <b>Bandwidth</b>: when a language model generates text, it reads every weight once per <b>token</b>, so fewer
+        bytes means more tokens per second. <b>Math</b>: chips multiply small integers and small floats faster.
+      - >-
+        For a 70B model on one H100 the bandwidth bound is about 24 tokens per second in BF16 and about 90 at 4 bits.
+        These are upper bounds from memory speed alone; chapter 22 shows how close real servers get. Each win needs a
+        matching <b>kernel</b>, the code that actually runs the multiply.
+    new: [bandwidth, token, kernel]
+    go: [01_hardware_and_the_qdq_contract, 22_why_llms_differ]
+    say:
+      - "Fewer bits buy three things. Memory: the model is 3.76 times smaller."
+      - "Bandwidth: generating text reads every weight once per token, so the speed limit rises from about 24 tokens per second to about 90."
+      - "And math: the H100 runs FP8 at twice its BF16 rate. But each win needs the right kernel on the right chip."
+
+  - id: hardware
+    k: "the menu"
+    h: "The hardware decides what is fast"
+    p:
+      - >-
+        Every chip has a menu of formats its matrix units (NVIDIA calls them <b>tensor cores</b>) multiply natively.
+        The A100 multiplies INT8 and INT4. The H100 adds FP8 and drops INT4. The B200 adds FP4. The stage shows dense
+        peak speeds, in trillions of operations per second (<b>TFLOPS</b> or <b>TOPS</b>).
+      - >-
+        A format that is not on the menu still saves memory, but the weights are unpacked to 16 bits before the
+        multiply, so the math runs no faster. The first question in any project is: what does my chip actually run?
+    new: [tensor core, TFLOPS, native format]
+    go: [01_hardware_and_the_qdq_contract, appendix_d_hardware_matrix]
+    say:
+      - "Each chip has a menu of formats it multiplies natively. The A100 runs INT8 and INT4. The H100 adds FP8 but drops INT4. The B200 adds FP4."
+      - "A format that is not on the menu still saves memory, but the multiply runs in 16 bits. So first, ask what is on your chip's menu."
+
+  - id: qdq
+    k: "the contract"
+    h: "Q/DQ: a promise written into the graph"
+    p:
+      - >-
+        Exported models mark quantization with pairs of nodes: <b>Q</b> (quantize: float to integer) and <b>DQ</b>
+        (dequantize: integer back to float). On their own, the pair simulates the rounding; nothing gets faster.
+      - >-
+        Speed comes when the compiler <b>folds</b> a DQ → conv → Q pattern into one integer kernel. Where it cannot,
+        the pair is a real conversion that costs time and memory. Chapter 1 calls this the Q/DQ contract; chapter 5
+        shows how to check which pairs folded.
+    new: [Q/DQ, fold, fused kernel]
+    go: [05_graph_representation, 01_hardware_and_the_qdq_contract]
+    say:
+      - "In an exported graph, quantization appears as pairs of nodes: quantize and dequantize, Q and DQ."
+      - "On their own, they only simulate the rounding. Speed arrives when the compiler folds them into one integer kernel. Proving that it did is part of the job."
+
+  - id: formats
+    k: "the alphabet"
+    h: "The alphabet: number formats"
+    p:
+      - >-
+        A <b>floating-point</b> format splits its bits into a sign, an <b>exponent</b> (how big) and a
+        <b>mantissa</b> (how precise). An <b>integer</b> format spends every bit on evenly spaced steps. FP8 comes in
+        two flavours: E4M3, with more precision and a maximum of 448, and E5M2, with more range and a maximum of
+        57,344.
+      - >-
+        At 4 bits the common choices place their 16 marks differently. INT4 spaces them evenly; FP4 (E2M1) and
+        <b>NF4</b> crowd them near zero, where most weights are.
+    new: [exponent, mantissa, E4M3, E5M2, NF4]
+    go: [02_number_formats]
+    say:
+      - "Next, the alphabet. Floating-point formats split their bits into a sign, an exponent for range, and a mantissa for precision."
+      - "At 4 bits, INT4 spaces its marks evenly, while FP4 and NF4 crowd them near zero, where most weights live."
+
+  - id: granularity
+    k: "sharing a scale"
+    h: "Granularity: how many numbers share one scale?"
+    p:
+      - >-
+        One scale for a whole tensor (<b>per-tensor</b>) is cheap but coarse: a single large value stretches the
+        ruler for everyone. One scale per row (<b>per-channel</b>) or per small block (<b>per-group</b>) follows the
+        data more closely.
+      - >-
+        Scales take bits too. INT4 with a 16-bit scale and zero-point per 128 weights costs 4.25 bits per weight;
+        NVFP4, with an FP8 scale per 16, costs 4.5. A layout is only worth it if a kernel can read it.
+    new: [per-tensor, per-channel, per-group, effective bits]
+    go: [04_granularity]
+    say:
+      - "How many numbers share one scale? One per tensor is cheap but coarse. One per channel, or per small group, follows the data more closely."
+      - "But scales cost bits. One scale and zero-point per 128 weights adds a quarter of a bit. NVFP4 lands at 4.5 bits per weight."
+
+  - id: calibration
+    k: "measure first"
+    h: "Calibration: measure the range before you round"
+    p:
+      - >-
+        Weights are known in advance, but <b>activations</b>, the values flowing between layers, depend on the
+        input. <b>Calibration</b> runs a few hundred samples through the model and records the ranges it sees.
+      - >-
+        How you turn those records into a range matters. On this bell-shaped tensor, <b>min–max</b> stretches the
+        ruler to the largest value, 4.34 standard deviations out. The clip that minimizes the error stops at 2.49 and,
+        with the same 16 marks, has 61% less error.
+    new: [activation, calibration, min–max, MSE clipping]
+    go: [06_calibration]
+    say:
+      - "Activations change with every input, so we calibrate: run a few hundred samples and measure the range."
+      - "Min-max stretches the ruler to the largest value seen. A clip chosen to minimize error, with the same 16 marks, cuts the error by 61 percent."
+
+  - id: targets
+    k: "what to round"
+    h: "What to quantize, and what each choice buys"
+    p:
+      - >-
+        Each kind of tensor saves something different. <b>Weights</b> save memory and bandwidth. <b>Activations</b>,
+        quantized along with the weights, let the multiply itself run in low precision (<b>W8A8</b> means 8-bit
+        weights and 8-bit activations). The <b>KV cache</b>, the memory a language model keeps of everything it has
+        read so far, decides how long a context and how many users fit. Gradients and optimizer states make training
+        cheaper.
+      - >-
+        Llama-3.1-8B keeps 128 KiB of KV cache per token in BF16: 4 GiB for one 32k-token conversation. Norms,
+        softmax and router logits usually stay in high precision.
+    new: [KV cache, W8A8, mixed precision]
+    go: [07_what_to_quantize, 31_kv_cache_quantization]
+    say:
+      - "What should you quantize? Weights save memory and bandwidth. Activations, quantized along with the weights, make the math itself cheaper."
+      - "The KV cache, the model's memory of the conversation, decides how much context fits: for Llama 3.1 8B, 4 gigabytes for one 32 thousand token sequence."
+
+  - id: axes
+    k: "the map"
+    h: "Not PTQ versus QAT: six questions"
+    p:
+      - >-
+        Methods are usually sorted into <b>PTQ</b> (post-training quantization: quantize a trained model) and
+        <b>QAT</b> (quantization-aware training: train with the rounding in the loop). That is one axis of six. The
+        others ask how much data a method needs, how it treats activations, which grid it uses, whether bit widths
+        are searched, and whether it transforms the model first.
+      - >-
+        Each method is one path through the six answers; the stage draws six of them. The method index lets you
+        filter all 65 methods in the guide by these axes.
+    new: [PTQ, QAT, method axes]
+    go: [08_method_taxonomy, appendix_c_method_index]
+    say:
+      - "Methods are usually split into post-training quantization and quantization-aware training. That is one axis out of six."
+      - "The others ask what data a method needs, how it treats activations, what grid it uses, whether it searches bit widths, and whether it transforms the weights first."
+
+  - id: ladder
+    k: "how far to go"
+    h: "The escalation ladder: climb only as far as you must"
+    p:
+      - >-
+        Start with the cheapest fix and climb only when measurements say you must. <b>Round-to-nearest</b> takes
+        seconds and no data. Calibration takes minutes and a few hundred samples. Then come transforms, layer-by-layer
+        <b>reconstruction</b> (AdaRound, GPTQ), training through the rounding (QAT and <b>distillation</b>), and
+        finally training in low precision from the start.
+      - >-
+        At 8 bits the first rungs are usually enough. At 4 bits you typically need transforms or reconstruction.
+        Below 3 bits you need training.
+    new: [round-to-nearest, reconstruction, distillation]
+    go: [09_dynamic_vs_static, 11_reconstruction_ptq, 12_qat_foundations]
+    say:
+      - "In practice you climb a ladder, only as far as you must."
+      - "Round to nearest takes seconds. Calibration takes minutes. Then transforms, layer-by-layer reconstruction like GPTQ, training through the rounding, and training in low precision from the start."
+      - "Below 3 bits, you need training."
+
+  - id: outliers
+    k: "the hard part"
+    h: "The outlier problem"
+    p:
+      - >-
+        In large language models a few activation channels are routinely tens of times larger than the rest, on
+        every token. With one scale per token, that <b>outlier</b> sets the step size for everyone.
+      - >-
+        In chapter 15's example a channel 60 times the typical size leaves the ordinary values sharing about 21 of
+        INT8's 255 codes. 18.7% of them round to exactly zero, and the signal-to-noise ratio (<b>SQNR</b>) falls from
+        about 42 dB to 17.3 dB. At INT4 every ordinary value becomes zero.
+    new: [outlier, SQNR]
+    go: [15_outliers]
+    say:
+      - "Language models have a special problem: outliers. One activation channel can be 60 times larger than the rest, on every token."
+      - "It sets the step size for everyone. Ordinary values share just 21 of 255 codes, and almost one in five rounds to zero. At 4 bits, they all do."
+
+  - id: fixes
+    k: "four answers"
+    h: "Four ways to beat an outlier"
+    p:
+      - >-
+        <b>Clip</b> it: free, but whatever it carried is lost. <b>Isolate</b> it: keep its channel in FP16 and the
+        rest in INT8 (LLM.int8), at the cost of a second kernel. <b>Equalize</b>: divide the activation channel by a
+        factor and multiply the matching weights by it, moving the difficulty into the weights (SmoothQuant).
+        <b>Rotate</b>: multiply by a Hadamard matrix, which spreads the outlier across every channel (QuaRot).
+      - >-
+        Equalizing and rotating are exact in floating point: the layer computes the same output. Only the quantized
+        version changes. On the stage, a rotation brings the largest of eight values from 9 down to 3.82.
+    new: [equalization, Hadamard rotation]
+    go: [15_outliers, 26_smoothquant, 27_rotation_methods]
+    say:
+      - "There are four answers. Clip the outlier, and lose what it carried. Isolate it in 16 bits, at the cost of a second kernel."
+      - "Equalize, moving the difficulty into the weights, as SmoothQuant does. Or rotate: a Hadamard rotation spreads the outlier across every channel."
+      - "Equalizing and rotating leave the full-precision output unchanged."
+
+  - id: codebooks
+    k: "a different grid"
+    h: "When the grid itself is wrong: codebooks"
+    p:
+      - >-
+        An even grid wastes marks where there are no weights. A <b>codebook</b> stores a short list of points learned
+        from the data (here by k-means), and each group of weights stores only the index of its nearest point.
+      - >-
+        With the same 16 points for pairs of weights (2 bits per weight), the learned codebook has 59% less error than
+        the even grid. Below about 3 bits, codebooks (AQLM, QuIP#, QTIP, GGUF i-quants) or models trained with only
+        −1, 0 and +1 (<b>ternary</b>, BitNet b1.58) take over.
+    new: [codebook, vector quantization, ternary]
+    go: [16_nonuniform_and_codebook, 30_extreme_low_bit]
+    say:
+      - "Sometimes the grid itself is the problem: an even grid wastes marks where there are no weights."
+      - "A learned codebook puts its 16 points where the weights are, and cuts the error by 59 percent. Below 3 bits, codebooks and ternary training take over."
+
+  - id: cnn
+    k: "ConvNets"
+    h: "ConvNets on NPUs: the INT8 recipe"
+    p:
+      - >-
+        On phones and edge chips with <b>NPUs</b> (neural processing units), INT8 ConvNets follow a recipe that has
+        held since 2018: weights INT8, symmetric, per channel; activations INT8, asymmetric, per tensor; a few hundred
+        calibration images.
+      - >-
+        The classic trap is <b>depthwise convolution</b>. After batch-norm folding its channel ranges can differ by
+        500 times. With one scale for the whole tensor the smallest channels get one to three codes, and one code means
+        every weight rounds to zero. Per-channel scales give each channel the full range. When the recipe is not
+        enough: equalization, bias correction, AdaRound, then QAT.
+    new: [NPU, depthwise convolution, BN folding]
+    go: [17_cnn_quantization_anatomy, 18_cnn_ptq_practice, 19_cnn_qat_practice]
+    say:
+      - "Now, the two worlds. ConvNets on phones and edge chips follow a recipe from 2018: INT8 weights per channel, INT8 activations per tensor."
+      - "Its classic trap is depthwise convolution, where channel ranges differ 500 times. With one scale per tensor, the smallest channels round to nothing."
+
+  - id: roofline
+    k: "LLMs"
+    h: "LLMs: generating text is a memory problem"
+    p:
+      - >-
+        A <b>roofline</b> shows what limits a computation. Below the ridge (about 295 operations per byte on an
+        H100) memory speed limits it; above it, the math units do. Generating one token at a time, called
+        <b>decode</b>, does about one operation per byte of BF16 weights: far below the ridge.
+      - >-
+        So for decode, shrinking the weights is the win, and 4-bit weights move the point almost 4 times to the
+        right. <b>Prefill</b>, which reads the whole prompt at once, is already limited by the math; there, lower
+        precision math (FP8, FP4) is what helps.
+    new: [roofline, decode, prefill, arithmetic intensity]
+    go: [22_why_llms_differ, 41_quantized_kernels]
+    say:
+      - "Language models are different. Generating one token at a time does about one operation per byte of weights read, far below the H100's ridge."
+      - "The GPU waits on memory, so shrinking the weights is the win. Reading a long prompt is limited by math instead, and there, lower-precision math helps."
+
+  - id: llmkit
+    k: "the toolkit"
+    h: "The LLM toolkit, by what it attacks"
+    p:
+      - >-
+        Part IV sorts the LLM methods by what they attack. <b>Weights</b>: simple baselines, GPTQ (which compensates
+        each rounding error using second-order information) and AWQ (which protects the weights that meet large
+        activations). <b>Activations</b>: SmoothQuant, rotations and full-stack W4A8 schemes. <b>The format</b>: FP8,
+        NVFP4 and MXFP4, and the 2-bit frontier. <b>Beyond the weights</b>: the KV cache, fine-tuning quantized models
+        (QLoRA), and mixture-of-experts, state-space and multimodal models.
+      - >-
+        Weight-only 4-bit is the usual default for serving at small batch. FP8 and NVFP4 quantize the math as well,
+        on hardware that has it.
+    new: [GPTQ, AWQ, W4A8, QLoRA]
+    go: [23_weight_only_baselines, 24_gptq, 29_fp8_and_fp4]
+    say:
+      - "The guide sorts the language model toolkit by what each method attacks."
+      - "The weights, with GPTQ and AWQ. The activations, with SmoothQuant and rotations. The format, with FP8 and FP4. And beyond the weights: the KV cache and fine-tuning."
+
+  - id: lineage
+    k: "one field"
+    h: "Same ideas, both directions"
+    p:
+      - >-
+        Most of the famous LLM methods grew from earlier work. GPTQ descends, through OBQ, from Optimal Brain Surgeon
+        (1993). SmoothQuant applies the per-channel rescaling of cross-layer equalization, built for MobileNets in
+        2019. Block reconstruction comes from AdaRound and BRECQ. Rotating the residual stream (QuaRot) is the one
+        genuinely transformer-specific idea.
+      - >-
+        Chapter 34 takes them back to ConvNets and measures which transfer, and why some cannot.
+    new: [OBQ, cross-layer equalization]
+    go: [34_cross_pollination]
+    say:
+      - "These ideas travel both ways. GPTQ descends from Optimal Brain Surgeon, from 1993. SmoothQuant's rescaling first rescued MobileNets."
+      - "Rotation is the exception: a genuinely transformer-specific idea."
+
+  - id: gguf
+    k: "files"
+    h: "Files: what the bytes on disk look like"
+    p:
+      - >-
+        A quantized model is also a file. In <b>GGUF</b>, the format llama.cpp uses, a Q4_0 <b>block</b> stores one
+        16-bit scale <i>d</i> followed by 32 four-bit codes: 18 bytes for 32 weights, 4.5 bits per weight. A Q4_K
+        <b>super-block</b> packs 256 weights with 6-bit sub-block scales, themselves scaled by <i>d</i> and
+        <i>dmin</i>: 144 bytes, again 4.5 bits per weight.
+      - >-
+        The scale sits right next to its codes because a CPU reads memory in order. Chapter 37 covers the other
+        containers: safetensors, ONNX, TensorRT engines, MLX and Core ML.
+    new: [GGUF, block, super-block, K-quants]
+    go: [35_gguf_part1, 36_gguf_part2, 37_other_formats]
+    say:
+      - "Then you ship it. A GGUF file stores weights in small blocks."
+      - "In Q4_0, one 16-bit scale sits right in front of 32 four-bit codes: 18 bytes, 4.5 bits per weight. The K-quants nest scales inside scales."
+
+  - id: kernels
+    k: "speed"
+    h: "Kernels: where speed is won or lost"
+    p:
+      - >-
+        A <b>W4A16</b> kernel (4-bit weights, 16-bit activations) loads the packed weights from memory, unpacks and
+        scales them in registers, and multiplies in 16 bits on the tensor cores. The whole saving is in memory
+        traffic.
+      - >-
+        In chapter 41's roofline model of an 8192 × 8192 layer on an H100, that is 3.76 times faster than BF16 at
+        batch 1 and 2.02 times at batch 128. At batch 4,096 it is slower (0.85 times), because unpacking costs time
+        once the math dominates. Compilers, toolchains and serving stacks decide which kernel actually runs.
+    new: [W4A16, batch size, mixed-input GEMM]
+    go: [41_quantized_kernels, 40_llm_serving_stacks, 39_deployment_toolchains]
+    say:
+      - "At run time, a kernel loads the packed weights, unpacks them in registers, and multiplies in 16 bits. The saving is all in memory traffic."
+      - "In the guide's roofline model, that is 3.76 times faster at batch 1, about 2 times at batch 128, and slower than BF16 at very large batch."
+
+  - id: practice
+    k: "the loop"
+    h: "Practice: prove it ran, then measure it honestly"
+    p:
+      - >-
+        Every project runs the same loop: read the target chip's menu; choose which tensors and which formats; fit
+        (calibrate first, escalate only if needed); ship, and prove the fast kernel actually ran; then measure against
+        the original model.
+      - >-
+        Measure with the <b>KL divergence</b> between the two models' output distributions, and count answers that
+        <b>flip</b>. Average <b>perplexity</b> can stay flat while individual answers change. The debugging playbook
+        maps each symptom to its first suspect.
+    new: [KL divergence, flips, perplexity]
+    go: [42_handson_cnn_ptq, 47_debugging_playbook, 48_evaluating_quantized_models]
+    say:
+      - "Every hands-on chapter runs the same loop: read the chip's menu, choose formats, calibrate, ship and prove the fast kernel ran, then measure."
+      - "Measure with KL divergence and flipped answers, not perplexity alone. When something breaks, the debugging playbook maps each symptom to its first suspect."
+
+  - id: guide
+    k: "this guide"
+    h: "How to read this guide"
+    p:
+      - >-
+        Every chapter climbs the same six <b>rungs</b>: a story a child could follow, a picture, the mechanism with
+        real numbers, the derivation checked by code, practice, and the open questions. Choose a depth with the Depth
+        button (or press <kbd>d</kbd>) and each chapter hides the rest.
+      - >-
+        50 chapters in seven parts, 57 live labs, 65 methods in the index and 60 experiments that run. Not sure where
+        to start? Chapter 0 maps the whole field on one page, and chapter 49 turns your hardware, model and data into
+        a recipe.
+    new: [rung, depth]
+    go: [00_grand_overview, 49_decision_guide, labs]
+    say:
+      - "Each of the 50 chapters climbs the same six rungs, from a story a child could follow to the research frontier. Choose your depth."
+      - "57 live labs let you turn every knob yourself."
+
+  - id: outro
+    video: true
+    say:
+      - "Start with chapter zero for the whole field on one page, or jump to the path that matches your work."
+      - "Thanks for watching."

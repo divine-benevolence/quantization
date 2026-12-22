@@ -229,7 +229,3 @@ distill_model = mtd.convert(student, mode=[("kd_loss", config)])
 | Apprentice: Using Knowledge Distillation Techniques to Improve Low-Precision Network Accuracy | Mishra & Marr, 2017 | [arXiv:1711.05852](https://arxiv.org/abs/1711.05852) | Early distillation for low-precision students |
 | Model compression via distillation and quantization | Polino, Pascanu, Alistarh, 2018 | [arXiv:1802.05668](https://arxiv.org/abs/1802.05668) | Quantized distillation |
 | TensorRT Model Optimizer: distillation | NVIDIA | [nvidia.github.io/Model-Optimizer](https://nvidia.github.io/Model-Optimizer/) | `mtd.convert` with a frozen teacher |
-
----
-
-**Next:** [Chapter 14 — Mixed Precision and Bit Allocation](./14_mixed_precision_search.md) — not every layer deserves the same bits.

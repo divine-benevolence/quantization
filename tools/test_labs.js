@@ -120,6 +120,53 @@ check('ch41 magic number: FP16 bits 0x6400|q decode to 1024 + q for all q', [...
 const spd = M => Q.gemmTime(M, 8192, 8192, 16, 2, 989, 3.35, 1).t / Q.gemmTime(M, 8192, 8192, 4.25, 2, 989, 3.35, 0.85).t;
 check('ch41 W4A16 on H100: 3.76x at M=1, 2.02x at 128, 1.04x at 256, 0.85x at 4096', near(spd(1), 3.76, 0.005) && near(spd(128), 2.02, 0.005) && near(spd(256), 1.04, 0.005) && near(spd(4096), 0.85, 0.001), [spd(1), spd(128), spd(256), spd(4096)]);
 
+// The Big Picture (big_picture.md, the video): every number the scenes, cards and narration quote
+const BP = require('../assets/js/ql-bigpic.js'), N = BP.N;
+check('bp 70B in BF16 = 140 GB, at 4.25 bpw = 37.2 GB, one H100 holds 80 GB', N.gbBF16 === 140 && near(N.bitsW4, 4.25, 1e-9) && near(N.gbW4, 37.2, 0.05) && N.gpuGB === 80, [N.gbBF16, N.bitsW4, N.gbW4]);
+check('bp memory 3.76x smaller', near(N.gbBF16 / N.gbW4, 3.76, 0.005), N.gbBF16 / N.gbW4);
+check('bp 70B batch-1 decode bound on H100: 23.9 tok/s BF16, 90.1 at 4.25 bpw', near(N.tokBF16, 23.9, 0.05) && near(N.tokW4, 90.1, 0.05), [N.tokBF16, N.tokW4]);
+check('bp 0.73 with s = 1/7: 5.11 -> code 5 (0101) -> 0.714, error 0.016', near(N.x / N.p4.s, 5.11, 0.005) && N.q === 5 && near(N.xh, 0.714, 5e-4) && near(N.err, 0.016, 5e-4), [N.q, N.xh, N.err]);
+check('bp 8-bit steps 1/127 are 18x finer than 4-bit 1/7', near(N.p4.s / N.p8s, 18.1, 0.05), N.p4.s / N.p8s);
+check('bp ACIQ Gaussian 4-bit optimum 2.56 sigma', near(N.clipOpt, 2.56, 0.005), N.clipOpt);
+check('bp calibration: min-max 4.34 sigma, MSE clip 2.49, errors 3.24e-2 and 1.28e-2, 61% less', near(N.gMax, 4.34, 0.005) && near(N.gClip, 2.49, 0.005) && near(N.mseMax, 3.24e-2, 5e-5) && near(N.mseOpt, 1.28e-2, 5e-5) && Math.round(N.calibCut * 100) === 61, [N.gMax, N.gClip, N.mseMax, N.mseOpt, N.calibCut]);
+check('bp Llama-3.1-8B KV: 128 KiB per token, 4 GiB for 32k tokens', N.kvTok === 131072 && N.kvSeq === 4);
+check('bp Hadamard: largest of eight values 9 -> 3.82', Math.max.apply(null, N.had.map(Math.abs)) === 9 && near(N.hadMax, 3.82, 0.005), N.hadMax);
+check('bp codebook: 16 learned points, 59% less error than the even grid', Math.round(N.cbCut * 100) === 59, N.cbCut);
+check('bp depthwise ranges span 500x; smallest channel gets 1 code per tensor', near(N.dw[15] / N.dw[0], 500, 1e-6) && N.codes(N.dw[0], N.dwS) === 1 && N.codes(N.dw[3], N.dwS) <= 3, N.dw.slice(0, 4).map(a => N.codes(a, N.dwS)));
+check('bp GGUF Q4_0 18 B per 32 weights, Q4_K 144 B per 256: 4.5 bpw', N.q40.bytes === 18 && N.q4k.bytes === 144 && N.q40.bytes * 8 / 32 === 4.5 && N.q4k.bytes * 8 / 256 === 4.5);
+check('bp W4A16 speed-up 3.76x at batch 1, 2.02x at 128, 0.85x at 4096', near(N.spd(1), 3.76, 0.005) && near(N.spd(128), 2.02, 0.005) && near(N.spd(4096), 0.85, 0.005));
+check('bp H100 ridge about 295 FLOP/byte', Math.round(N.ridge) === 295, N.ridge);
+// the six methods on the axes scene sit where _data/methods.yml puts them
+const myml = fs.readFileSync(path.join(__dirname, '../_data/methods.yml'), 'utf8');
+N.METHODS.forEach(m => {
+  const line = myml.split('\n').find(l => l.startsWith('- { id: ' + m.id + ','));
+  const ax = line && /axes: \{ ([^}]*) \}/.exec(line);
+  const got = ax ? Object.fromEntries(ax[1].split(',').map(kv => kv.split(':').map(x => x.trim()))) : null;
+  check('bp axes scene: ' + m.id + ' matches _data/methods.yml', got && Object.keys(m.a).every(k => got[k] === m.a[k]), got);
+});
+// the page's cards (_data/bigpic.yml) follow the scenes, and the video's timeline follows the script
+const byml = fs.readFileSync(path.join(__dirname, '../_data/bigpic.yml'), 'utf8');
+const yScenes = byml.split(/\n  - id: /).slice(1).map(b => ({
+  id: b.split('\n')[0].trim(), video: /\n    video: true/.test(b),
+  go: ((/\n    go: \[([^\]]*)\]/.exec(b) || [])[1] || '').split(',').map(x => x.trim()).filter(Boolean),
+  say: [...b.matchAll(/\n      - "((?:[^"\\]|\\.)*)"/g)].map(m => JSON.parse('"' + m[1] + '"')) }));
+check('bp every scene in _data/bigpic.yml exists in ql-bigpic.js, in the same order', JSON.stringify(yScenes.map(x => x.id)) === JSON.stringify(BP.S.map(x => x.id)) || JSON.stringify(yScenes.filter(x => !x.video).map(x => x.id)) === JSON.stringify(BP.S.filter(x => !x.video).map(x => x.id)), yScenes.map(x => x.id));
+yScenes.forEach(x => check('bp scene ' + x.id + ' is video-only in both files or neither', !!(BP.byId[x.id] && !!BP.byId[x.id].video === x.video)));
+const acts = [...byml.matchAll(/- \{ n: "[IV]+", from: ([a-z]+),/g)].map(m => m[1]);
+const firsts = BP.ACTS.map((a, k) => (BP.S.find(sc => !sc.video && sc.act === k) || {}).id);
+check('bp acts in _data/bigpic.yml start where ql-bigpic.js starts them', JSON.stringify(acts) === JSON.stringify(firsts), [acts, firsts]);
+const cfg = fs.readFileSync(path.join(__dirname, '../_config.yml'), 'utf8');
+yScenes.forEach(x => x.go.forEach(g => check('bp scene ' + x.id + ' links to a page in the navigation: ' + g, cfg.includes('url: "/' + g + '"'))));
+const vt = JSON.parse(fs.readFileSync(path.join(__dirname, '../_data/bigpic_video.json'), 'utf8'));
+const sent = l => l.trim().split(/(?<=[.?!])\s+(?=[A-Z0-9])/);
+check('bp video timeline has the scenes of _data/bigpic.yml', JSON.stringify(vt.scenes.map(x => x.id)) === JSON.stringify(yScenes.map(x => x.id)));
+yScenes.forEach(x => {
+  const v = vt.scenes.find(s => s.id === x.id);
+  check('bp video narration of ' + x.id + ' is current (rerun tools/build_video.py if not)', v && JSON.stringify(v.lines.map(l => l.text)) === JSON.stringify([].concat(...x.say.map(sent))));
+});
+check('bp video scenes are back to back and in order', vt.scenes.every((s, i) => i === 0 ? s.start === 0 : Math.abs(s.start - vt.scenes[i - 1].end) < 1e-6) && Math.abs(vt.scenes[vt.scenes.length - 1].end - vt.duration) < 0.01);
+for (const f of ['big-picture.mp4', 'big-picture.en.vtt', 'big-picture.chapters.vtt', 'big-picture-poster.jpg']) check('bp video file assets/video/' + f + ' exists', fs.existsSync(path.join(__dirname, '../assets/video', f)));
+
 // Registry: every lab in _data/labs.yml is registered in JS, and every lab used in a chapter exists
 const root = path.join(__dirname, '..');
 const js = fs.readdirSync(path.join(root, 'assets/js')).filter(f => /^ql-labs-/.test(f)).map(f => fs.readFileSync(path.join(root, 'assets/js', f), 'utf8')).join('\n');

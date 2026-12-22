@@ -279,7 +279,3 @@ Then count what survives: in a healthy INT8 export, every `Conv` is wrapped by D
 | PyTorch quantization overview | PyTorch | [docs.pytorch.org](https://docs.pytorch.org/docs/main/quantization.html) | Migration of PT2E to TorchAO |
 | TorchAO PT2E quantization | PyTorch | [docs.pytorch.org/ao](https://docs.pytorch.org/ao/stable/pt2e_quantization/index.html) | `prepare_pt2e` / `convert_pt2e` flow |
 | NVIDIA TensorRT Developer Guide: Working with Quantized Types | NVIDIA | [docs.nvidia.com](https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/work-quantized-types.html) | Explicit vs implicit quantization, Q/DQ fusion rules |
-
----
-
-**Next:** [Chapter 6 — Calibration](./06_calibration.md) — where the scales in all these graphs actually come from.

@@ -290,7 +290,3 @@ model = AutoModelForCausalLM.from_pretrained("ISTA-DASLab/Meta-Llama-3.1-8B-Inst
 | QTIP: Quantization with Trellises and Incoherence Processing | Tseng et al., 2024 | [arXiv:2406.11235](https://arxiv.org/abs/2406.11235) | Trellis-coded quantization, computed codes |
 | ExLlamaV3 | turboderp, 2025 | [github.com/turboderp-org/exllamav3](https://github.com/turboderp-org/exllamav3) | EXL3 built on QTIP |
 | llama.cpp i-quants and imatrix | Kawrakow, 2024 | [PR #4861](https://github.com/ggml-org/llama.cpp/pull/4861) | GGUF lattice-inspired grids |
-
----
-
-**Next:** [Chapter 17 — What Breaks in a ConvNet](./17_cnn_quantization_anatomy.md) — Part III turns to CNNs and vision.

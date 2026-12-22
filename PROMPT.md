@@ -269,7 +269,8 @@ MathJax 3. Inline `$…$`; display `$$…$$` with blank lines around. Derive, do
 ### 4.7 Generated pages
 
 - **Appendix C** and `assets/data/methods.json` render `_data/methods.yml`: add a method there, never in the page.
-- **Appendix E** is assembled from every chapter's References table by `tools/build_bibliography.py`.
+- **Appendix E** is assembled from every chapter's References table, and from the two Big Picture pages', by `tools/build_bibliography.py`.
+- **The Big Picture** (`big_picture.md`) renders its cards from `_data/bigpic.yml`; the stage draws the scenes in `assets/js/ql-bigpic.js`. **The narrated video** (`big_picture_video.md`) reads `_data/bigpic_video.json`, which `tools/build_video.py` writes together with `assets/video/` (MP4, captions, chapters, poster). Change a scene or its `say` lines, then rerun the video build; `tools/test_labs.js` fails while the video's script is out of date.
 - `llms.txt` and `assets/data/search.json` are generated from `_config.yml` navigation and page descriptions.
 
 ## 5. Content requirements that apply to every method chapter
@@ -301,6 +302,16 @@ Each entry gives the file, the job the chapter does, and the traps it must not m
 numbers are fixed — do not renumber.
 
 ### Part 0 — Orientation
+
+**`big_picture.md` — The Big Picture** (not a numbered chapter)
+A scroll-driven stage: 24 scenes in five acts that build the field from one rounded weight to files
+and kernels, each card naming its new words and linking the chapters that teach them. Comes before
+Chapter 0, so it may use no term it does not explain. Every number it shows is computed in
+`ql-bigpic.js` and checked in `tools/test_labs.js`.
+
+**`big_picture_video.md` — The Big Picture, Narrated** (not a numbered chapter)
+The same scenes as a video with a synthetic male voice-over (Kokoro-82M, voice `am_michael`),
+captions, a scene list that seeks, a transcript, and an honest note on how it was made.
 
 **`00_grand_overview.md` — The Whole Field on One Page**
 The six independent axes of any quantization decision: *what* is quantized (W / A / KV / grads),
@@ -799,7 +810,8 @@ material — it is the index into everything before it.
 - **`appendix_d_hardware_matrix.md`** — accelerator × supported precisions × granularity limits ×
   accumulator width × toolchain × notes. Sourced from vendor documentation, with the doc linked.
 - **`appendix_e_bibliography.md`** — the full reading list grouped by theme, with a one-line note on
-  why each paper matters and a suggested reading order for someone entering the field.
+  why each paper matters and a suggested reading order for someone entering the field. It is always
+  the **last page** of the navigation, and it lists every source the guide uses, tools included.
 
 ---
 
@@ -833,7 +845,13 @@ python3 tools/run_snippets.py --check [0-9]*.md appendix_*.md   # experiments st
 python3 tools/build_bibliography.py --check               # Appendix E matches the chapters
 ```
 
-CI also validates the generated JSON, rejects inline `style=` attributes and `.md` links inside raw HTML in Markdown sources, and checks that every internal link in the built site resolves.
+CI also validates the generated JSON, rejects inline `style=` attributes and `.md` links inside raw HTML in Markdown sources, checks that every internal link in the built site resolves, and enforces two standing rules: the references page is the last page of the navigation, and the appearance button is the palette icon alone.
+
+After changing a Big Picture scene or its narration, rebuild the video (needs the Kokoro model files, ffmpeg and Playwright; see the docstring of `tools/build_video.py`):
+
+```bash
+python3 tools/build_video.py --kokoro DIR      # DIR holds kokoro-v1.0.onnx and voices-v1.0.bin
+```
 
 ## Appendix — page themes and the appearance menu
 

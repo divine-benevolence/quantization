@@ -287,7 +287,3 @@ oneshot(model=model, dataset="open_platypus", num_calibration_samples=512, max_s
 | Optimal Brain Compression | Frantar & Alistarh, 2022 | [arXiv:2208.11580](https://arxiv.org/abs/2208.11580) | OBQ |
 | GPTQ | Frantar et al., 2022 | [arXiv:2210.17323](https://arxiv.org/abs/2210.17323) | Scaling OBQ to LLMs |
 | AIMET AdaRound API | Qualcomm | [quic.github.io/aimet-pages](https://quic.github.io/aimet-pages/index.html) | `Adaround.apply_adaround` |
-
----
-
-**Next:** [Chapter 12 — Quantization-Aware Training](./12_qat_foundations.md) — when reconstruction is not enough, train through the quantizer.

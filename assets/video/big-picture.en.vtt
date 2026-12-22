@@ -1,0 +1,537 @@
+WEBVTT
+Kind: captions
+Language: en
+
+1
+00:00:01.200 --> 00:00:05.767
+This is quantization: how a neural
+network survives being rounded.
+
+2
+00:00:05.867 --> 00:00:10.399
+In the next few minutes we will tour the
+whole guide, from a single weight to the
+
+3
+00:00:10.419 --> 00:00:12.230
+kernels that make it fast.
+
+4
+00:00:13.230 --> 00:00:17.373
+A trained model is a very long
+list of numbers called weights.
+
+5
+00:00:17.393 --> 00:00:20.166
+Here is one: 0.73.
+
+6
+00:00:20.266 --> 00:00:30.240
+Stored in 16 bits, a 70 billion parameter model
+needs 140 gigabytes, and one H100 GPU holds 80.
+
+7
+00:00:30.340 --> 00:00:35.024
+At about 4 bits per weight,
+the same model is 37 gigabytes.
+
+8
+00:00:35.044 --> 00:00:36.161
+It fits.
+
+9
+00:00:37.161 --> 00:00:41.956
+4 bits give you 16 codes:
+picture a ruler with 16 marks.
+
+10
+00:00:41.976 --> 00:00:44.551
+Every weight slides to its nearest mark.
+
+11
+00:00:44.651 --> 00:00:48.989
+That jump is the quantization
+error, never more than half a step.
+
+12
+00:00:49.089 --> 00:00:53.702
+The whole field is about choosing the
+marks so the network barely notices.
+
+13
+00:00:54.702 --> 00:00:56.287
+One formula does it.
+
+14
+00:00:56.307 --> 00:00:59.369
+Divide by a scale, the size of one step.
+
+15
+00:00:59.389 --> 00:01:03.156
+Round, add a zero-point, and
+clamp to the codes you have.
+
+16
+00:01:03.256 --> 00:01:10.606
+Our weight: 0.73 divided by one
+seventh is 5.11, which rounds to 5.
+
+17
+00:01:10.626 --> 00:01:14.100
+Read it back, and you get 0.714.
+
+18
+00:01:15.100 --> 00:01:17.120
+Choosing the scale is a trade.
+
+19
+00:01:17.140 --> 00:01:23.265
+Stretch the ruler to the largest value, and
+every step gets coarse: rounding error, in green.
+
+20
+00:01:23.365 --> 00:01:28.098
+Shrink it, and the rare big values get
+cut off: clipping error, in orange.
+
+21
+00:01:28.198 --> 00:01:34.942
+For a bell-shaped tensor at 4 bits, the total
+is lowest at about 2.5 standard deviations.
+
+22
+00:01:35.942 --> 00:01:37.891
+Fewer bits buy three things.
+
+23
+00:01:37.911 --> 00:01:41.758
+Memory: the model is 3.76 times smaller.
+
+24
+00:01:41.858 --> 00:01:47.730
+Bandwidth: generating text reads every
+weight once per token, so the speed limit
+
+25
+00:01:47.750 --> 00:01:51.782
+rises from about 24 tokens
+per second to about 90.
+
+26
+00:01:51.882 --> 00:01:57.516
+And math: the H100 runs
+FP8 at twice its BF16 rate.
+
+27
+00:01:57.536 --> 00:02:01.016
+But each win needs the right
+kernel on the right chip.
+
+28
+00:02:02.016 --> 00:02:06.026
+Each chip has a menu of
+formats it multiplies natively.
+
+29
+00:02:06.046 --> 00:02:08.824
+The A100 runs INT8 and INT4.
+
+30
+00:02:08.844 --> 00:02:12.747
+The H100 adds FP8 but drops INT4.
+
+31
+00:02:12.767 --> 00:02:15.297
+The B200 adds FP4.
+
+32
+00:02:15.397 --> 00:02:21.677
+A format that is not on the menu still saves
+memory, but the multiply runs in 16 bits.
+
+33
+00:02:21.697 --> 00:02:24.548
+So first, ask what is on your chip's menu.
+
+34
+00:02:25.548 --> 00:02:32.874
+In an exported graph, quantization appears as
+pairs of nodes: quantize and dequantize, Q and DQ.
+
+35
+00:02:32.974 --> 00:02:35.929
+On their own, they only simulate the rounding.
+
+36
+00:02:35.949 --> 00:02:40.548
+Speed arrives when the compiler
+folds them into one integer kernel.
+
+37
+00:02:40.568 --> 00:02:43.345
+Proving that it did is part of the job.
+
+38
+00:02:44.345 --> 00:02:45.820
+Next, the alphabet.
+
+39
+00:02:45.840 --> 00:02:52.849
+Floating-point formats split their bits into a sign,
+an exponent for range, and a mantissa for precision.
+
+40
+00:02:52.949 --> 00:02:59.454
+At 4 bits, INT4 spaces its marks evenly,
+while FP4 and NF4 crowd them near zero,
+
+41
+00:02:59.474 --> 00:03:01.781
+where most weights live.
+
+42
+00:03:02.781 --> 00:03:04.899
+How many numbers share one scale?
+
+43
+00:03:04.919 --> 00:03:07.337
+One per tensor is cheap but coarse.
+
+44
+00:03:07.357 --> 00:03:11.962
+One per channel, or per small group,
+follows the data more closely.
+
+45
+00:03:12.062 --> 00:03:13.742
+But scales cost bits.
+
+46
+00:03:13.762 --> 00:03:18.862
+One scale and zero-point per 128
+weights adds a quarter of a bit.
+
+47
+00:03:18.882 --> 00:03:22.747
+NVFP4 lands at 4.5 bits per weight.
+
+48
+00:03:23.747 --> 00:03:30.757
+Activations change with every input, so we calibrate:
+run a few hundred samples and measure the range.
+
+49
+00:03:30.857 --> 00:03:34.632
+Min-max stretches the ruler
+to the largest value seen.
+
+50
+00:03:34.652 --> 00:03:41.375
+A clip chosen to minimize error, with the
+same 16 marks, cuts the error by 61 percent.
+
+51
+00:03:42.375 --> 00:03:43.961
+What should you quantize?
+
+52
+00:03:43.981 --> 00:03:46.215
+Weights save memory and bandwidth.
+
+53
+00:03:46.235 --> 00:03:51.077
+Activations, quantized along with the
+weights, make the math itself cheaper.
+
+54
+00:03:51.177 --> 00:03:58.527
+The KV cache, the model's memory of the
+conversation, decides how much context fits:
+
+55
+00:03:58.547 --> 00:04:04.601
+for Llama 3.1 8B, 4 gigabytes for
+one 32 thousand token sequence.
+
+56
+00:04:05.601 --> 00:04:11.413
+Methods are usually split into post-training
+quantization and quantization-aware training.
+
+57
+00:04:11.433 --> 00:04:13.570
+That is one axis out of six.
+
+58
+00:04:13.670 --> 00:04:18.814
+The others ask what data a method needs,
+how it treats activations, what grid it
+
+59
+00:04:18.834 --> 00:04:24.478
+uses, whether it searches bit widths, and
+whether it transforms the weights first.
+
+60
+00:04:25.478 --> 00:04:29.227
+In practice you climb a ladder,
+only as far as you must.
+
+61
+00:04:29.327 --> 00:04:31.299
+Round to nearest takes seconds.
+
+62
+00:04:31.319 --> 00:04:33.237
+Calibration takes minutes.
+
+63
+00:04:33.257 --> 00:04:38.598
+Then transforms, layer-by-layer
+reconstruction like GPTQ, training through the
+
+64
+00:04:38.618 --> 00:04:42.748
+rounding, and training in
+low precision from the start.
+
+65
+00:04:42.848 --> 00:04:45.220
+Below 3 bits, you need training.
+
+66
+00:04:46.220 --> 00:04:49.739
+Language models have a
+special problem: outliers.
+
+67
+00:04:49.759 --> 00:04:55.268
+One activation channel can be 60 times
+larger than the rest, on every token.
+
+68
+00:04:55.368 --> 00:04:57.694
+It sets the step size for everyone.
+
+69
+00:04:57.714 --> 00:05:05.220
+Ordinary values share just 21 of 255 codes,
+and almost one in five rounds to zero.
+
+70
+00:05:05.240 --> 00:05:07.180
+At 4 bits, they all do.
+
+71
+00:05:08.180 --> 00:05:09.775
+There are four answers.
+
+72
+00:05:09.795 --> 00:05:12.489
+Clip the outlier, and lose what it carried.
+
+73
+00:05:12.509 --> 00:05:16.603
+Isolate it in 16 bits, at
+the cost of a second kernel.
+
+74
+00:05:16.703 --> 00:05:21.086
+Equalize, moving the difficulty into
+the weights, as SmoothQuant does.
+
+75
+00:05:21.106 --> 00:05:26.524
+Or rotate: a Hadamard rotation spreads
+the outlier across every channel.
+
+76
+00:05:26.624 --> 00:05:31.361
+Equalizing and rotating leave the
+full-precision output unchanged.
+
+77
+00:05:32.361 --> 00:05:38.526
+Sometimes the grid itself is the problem: an even
+grid wastes marks where there are no weights.
+
+78
+00:05:38.626 --> 00:05:44.684
+A learned codebook puts its 16 points where the
+weights are, and cuts the error by 59 percent.
+
+79
+00:05:44.704 --> 00:05:48.616
+Below 3 bits, codebooks and
+ternary training take over.
+
+80
+00:05:49.616 --> 00:05:51.162
+Now, the two worlds.
+
+81
+00:05:51.182 --> 00:05:57.059
+ConvNets on phones and edge chips follow
+a recipe from 2018: INT8 weights per
+
+82
+00:05:57.079 --> 00:06:00.262
+channel, INT8 activations per tensor.
+
+83
+00:06:00.362 --> 00:06:06.552
+Its classic trap is depthwise convolution,
+where channel ranges differ 500 times.
+
+84
+00:06:06.572 --> 00:06:10.694
+With one scale per tensor, the
+smallest channels round to nothing.
+
+85
+00:06:11.694 --> 00:06:13.790
+Language models are different.
+
+86
+00:06:13.810 --> 00:06:20.030
+Generating one token at a time does about
+one operation per byte of weights read,
+
+87
+00:06:20.050 --> 00:06:22.480
+far below the H100's ridge.
+
+88
+00:06:22.580 --> 00:06:26.911
+The GPU waits on memory, so
+shrinking the weights is the win.
+
+89
+00:06:26.931 --> 00:06:32.945
+Reading a long prompt is limited by math
+instead, and there, lower-precision math helps.
+
+90
+00:06:33.945 --> 00:06:38.538
+The guide sorts the language model
+toolkit by what each method attacks.
+
+91
+00:06:38.638 --> 00:06:41.945
+The weights, with GPTQ and AWQ.
+
+92
+00:06:41.965 --> 00:06:45.476
+The activations, with
+SmoothQuant and rotations.
+
+93
+00:06:45.496 --> 00:06:48.484
+The format, with FP8 and FP4.
+
+94
+00:06:48.504 --> 00:06:52.145
+And beyond the weights: the
+KV cache and fine-tuning.
+
+95
+00:06:53.145 --> 00:06:55.432
+These ideas travel both ways.
+
+96
+00:06:55.452 --> 00:07:00.898
+GPTQ descends from Optimal
+Brain Surgeon, from 1993.
+
+97
+00:07:00.918 --> 00:07:04.560
+SmoothQuant's rescaling
+first rescued MobileNets.
+
+98
+00:07:04.660 --> 00:07:09.607
+Rotation is the exception: a
+genuinely transformer-specific idea.
+
+99
+00:07:10.607 --> 00:07:11.864
+Then you ship it.
+
+100
+00:07:11.884 --> 00:07:15.565
+A GGUF file stores weights in small blocks.
+
+101
+00:07:15.665 --> 00:07:24.769
+In Q4_0, one 16-bit scale sits right in front of
+32 four-bit codes: 18 bytes, 4.5 bits per weight.
+
+102
+00:07:24.789 --> 00:07:27.587
+The K-quants nest scales inside scales.
+
+103
+00:07:28.587 --> 00:07:35.793
+At run time, a kernel loads the packed weights,
+unpacks them in registers, and multiplies in 16 bits.
+
+104
+00:07:35.813 --> 00:07:38.376
+The saving is all in memory traffic.
+
+105
+00:07:38.476 --> 00:07:45.951
+In the guide's roofline model, that is
+3.76 times faster at batch 1, about 2 times
+
+106
+00:07:45.971 --> 00:07:51.348
+at batch 128, and slower than
+BF16 at very large batch.
+
+107
+00:07:52.348 --> 00:07:57.488
+Every hands-on chapter runs the same loop:
+read the chip's menu, choose formats,
+
+108
+00:07:57.508 --> 00:08:01.727
+calibrate, ship and prove the
+fast kernel ran, then measure.
+
+109
+00:08:01.827 --> 00:08:06.735
+Measure with KL divergence and
+flipped answers, not perplexity alone.
+
+110
+00:08:06.755 --> 00:08:11.940
+When something breaks, the debugging playbook
+maps each symptom to its first suspect.
+
+111
+00:08:12.940 --> 00:08:18.471
+Each of the 50 chapters climbs the same six
+rungs, from a story a child could follow
+
+112
+00:08:18.491 --> 00:08:20.404
+to the research frontier.
+
+113
+00:08:20.424 --> 00:08:21.859
+Choose your depth.
+
+114
+00:08:21.959 --> 00:08:26.148
+57 live labs let you turn every knob yourself.
+
+115
+00:08:27.148 --> 00:08:33.721
+Start with chapter zero for the whole field on one
+page, or jump to the path that matches your work.
+
+116
+00:08:33.821 --> 00:08:35.320
+Thanks for watching.
+

@@ -300,5 +300,8 @@
   <script src="{{ '/assets/js/ql-labs-llm.js' | relative_url }}" defer></script>
   <script src="{{ '/assets/js/ql-labs-systems.js' | relative_url }}" defer></script>
   <script src="{{ '/assets/js/ql-ui.js' | relative_url }}" defer></script>
+  {%- for js in page.scripts %}
+  <script src="{{ js | prepend: '/assets/js/' | relative_url }}" defer></script>
+  {%- endfor %}
 </body>
 </html>

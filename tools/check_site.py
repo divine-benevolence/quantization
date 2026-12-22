@@ -6,7 +6,9 @@
 
 Source rules (PROMPT.md §4.2): no inline style attributes; links inside raw HTML point at .html pages,
 because jekyll-relative-links rewrites .md links only in Markdown syntax; every chapter has a description
-and six rung markers. Site checks: the generated JSON parses, and every internal href/src in every built
+and six rung markers. Standing rules from the owner: the references page (Appendix E, "Bibliography &
+Sources") is the last entry of the navigation, and the appearance button is the paint-palette icon alone
+(no text label, never "Aa"). Site checks: the generated JSON parses, and every internal href/src in every built
 page resolves to a file.
 """
 import glob
@@ -37,6 +39,25 @@ def lint():
                 errors.append(f"{name}: rung markers {rungs}, expected 0..5 in order")
             if 'class="rung-end"' not in body:
                 errors.append(f"{name}: no rung-end marker")
+    errors += owner_rules()
+    return errors
+
+
+def owner_rules():
+    errors = []
+    cfg = open(os.path.join(ROOT, "_config.yml"), encoding="utf-8").read()
+    urls = re.findall(r'^\s*- \{ title: "[^"]*", url: "([^"]+)"', cfg, re.M)
+    if not urls or urls[-1] != "/appendix_e_bibliography":
+        errors.append(f"_config.yml: the references page /appendix_e_bibliography must be the last page of the navigation (last is {urls[-1] if urls else None})")
+    layout = open(os.path.join(ROOT, "_layouts", "default.html"), encoding="utf-8").read()
+    m = re.search(r'<button[^>]*id="prefsOpen"[^>]*>(.*?)</button>', layout, re.S)
+    if not m:
+        errors.append("_layouts/default.html: no #prefsOpen appearance button")
+    else:
+        inner = m.group(1)
+        text = re.sub(r"<[^>]+>", "", inner).strip()
+        if 'class="palette-ic"' not in inner or text or "Aa" in inner:
+            errors.append("_layouts/default.html: #prefsOpen must hold only the palette-ic icon, with no text label and never \"Aa\"")
     return errors
 
 
@@ -45,7 +66,8 @@ class Links(html.parser.HTMLParser):
         super().__init__(); self.links = []
     def handle_starttag(self, tag, attrs):
         for k, v in attrs:
-            if v and ((k == "href" and tag in ("a", "link")) or (k == "src" and tag in ("script", "img"))):
+            if v and ((k == "href" and tag in ("a", "link")) or (k == "src" and tag in ("script", "img", "source", "track", "video"))
+                      or (k == "poster" and tag == "video")):
                 self.links.append(v)
 
 
