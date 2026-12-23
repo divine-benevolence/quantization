@@ -275,6 +275,7 @@
     {%- endif %}
 
     <footer class="colophon">
+      {% include feedback.html %}
       <p><strong>{{ site.title }}</strong> · Edition of {{ site.edition }} · <a href="https://github.com/divine-benevolence/quantization" rel="noopener">GitHub</a> · <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a> · <a href="{{ '/assets/data/methods.json' | relative_url }}">methods.json</a> · <a href="{{ '/labs.html' | relative_url }}">all labs</a> · companion: <a href="https://divine-benevolence.github.io/model-optimization/" rel="noopener">Model Optimization ↗</a></p>
       <p>Set in Source Serif 4, Instrument Sans &amp; JetBrains Mono. Every number carries a source or the code that computed it; every lab is a pure function with a test. Corrections welcome as issues or pull requests.</p>
     </footer>
