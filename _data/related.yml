@@ -1,7 +1,7 @@
 # Companion guides by the same author. A chapter lists the ones it relates to in front matter:
 #   related:
 #     - { id: mo-ptq, why: "One sentence on what the reader will find there." }
-mo:               { name: "Model Optimization — The Field Atlas", url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "99 techniques for making networks smaller and faster; quantization is one family among ten" }
+mo:               { name: "Model Optimization — The Field Atlas", url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "120 techniques for making networks smaller and faster; quantization is one family among ten" }
 mo-landscape:     { name: "MO · The Optimization Landscape", url: "https://divine-benevolence.github.io/model-optimization/01_landscape.html", site: true, about: "Where quantization sits among pruning, distillation, compilers and hardware" }
 mo-formats:       { name: "MO · Number Formats", url: "https://divine-benevolence.github.io/model-optimization/02_number_formats.html", site: true, about: "The same formats from the optimization-atlas side, with a format lab" }
 mo-fund:          { name: "MO · Quantization Fundamentals", url: "https://divine-benevolence.github.io/model-optimization/03_quantization_fundamentals.html", site: true, about: "A compact tour of the affine map, granularity and integer GEMM" }
