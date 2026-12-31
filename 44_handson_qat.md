@@ -54,7 +54,7 @@ $$\frac{\partial \hat x}{\partial s} = \begin{cases} \hat q - v & \text{inside t
 
 summed over every element sharing the step and multiplied by g = 1/√(N·Q<sub>P</sub>), N being the number of elements (weights) or features (activations) the step covers ([Chapter 12](./12_qat_foundations.md)). PyTorch ships this as `torch._fake_quantize_learnable_per_tensor_affine`, the kernel behind `_LearnableFakeQuantize`.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>STE and LSQ as autograd functions, verified against PyTorch's kernels</summary>
 
 ```python
@@ -107,7 +107,7 @@ print("LSQ matches torch._fake_quantize_learnable_per_tensor_affine:", torch.all
 
 Wrap every `Conv2d` and `Linear` so its weight (per output channel) and its input (per tensor) pass through a quantizer, initialize the steps from Chapter 42's calibration, and fine-tune from the float weights with a small learning rate. BatchNorm is folded first and frozen, which is the simplest correct treatment; [Chapter 19](./19_cnn_qat_practice.md) covers folding with running statistics during QAT.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>A QAT loop for torchvision's MobileNetV2</summary>
 
 ```python
@@ -163,7 +163,7 @@ for epoch in range(3):
 
 The code retrains Chapter 42's MobileNetV2 miniature, folds BatchNorm, and implements fake quantization with STE and LSQ gradients and a full backward pass through the folded graph — stem, depthwise and pointwise convolutions, ReLU6, pooling, the residual connection and the classifier. It measures PTQ at several bit-widths, then fine-tunes for two epochs from the float weights with Adam, comparing fixed calibrated steps (STE) against learned steps (LSQ) at two learning rates.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track B: STE and LSQ QAT in NumPy (233 lines)</summary>
 
 ```python

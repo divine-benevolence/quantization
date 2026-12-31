@@ -101,7 +101,7 @@ Same idea, different era, different architecture: a diagonal similarity transfor
 
 The code builds RMSNorm outputs with 10 of 1024 channels amplified 20× or 100× by the norm's γ — the systematic outlier channels of real LLMs — feeding a 1024 × 1024 layer. It smooths with α from 0 to 1, folds $1/s$ into γ, and measures W8A8 output SQNR with per-tensor static and per-token dynamic activation scales. It then finds the best α as the bit-widths change, and checks that the fold is exact and that α = 0.5 equalizes the ranges.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>SmoothQuant from scratch (44 lines)</summary>
 
 ```python

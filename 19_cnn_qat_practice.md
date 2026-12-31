@@ -130,7 +130,7 @@ The other route to an INT8 MobileNet-class model is to change the architecture i
 
 The code checks three ingredients from scratch. **A** folds BatchNorm with each batch's variance and counts how many INT8 weight codes change between consecutive steps when the scale is frozen. **B** measures what a power-of-two scale constraint costs after PTQ, rounding the scale to the nearest power of two or up. **C** runs QAT on a two-layer student at 4 bits for 300 and 1500 steps, with a constant and with a cosine-decayed learning rate.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>BatchNorm jitter, power-of-two scales and the LR schedule (49 lines)</summary>
 
 ```python

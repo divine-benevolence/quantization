@@ -51,7 +51,7 @@ The only fair way to compare them is to unpack each suitcase at the other end an
 
 ## Produce the four checkpoints
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Four llm-compressor recipes</summary>
 
 ```python
@@ -82,7 +82,7 @@ for name, recipe in RECIPES.items():
 
 Perplexity alone is not enough ([Chapter 48](./48_evaluating_quantized_models.md)): compute it, but also the **KL divergence** from the BF16 model's next-token distribution to the quantized model's, and how often their top tokens agree — on exactly the same token positions, with both models loaded side by side so no distribution ever needs storing.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Perplexity, KL and top-token agreement against BF16</summary>
 
 ```python
@@ -117,7 +117,7 @@ for name in RECIPES:
 
 ## Measure speed where it will be served
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Decode throughput with vLLM</summary>
 
 ```bash
@@ -143,7 +143,7 @@ The code builds a corpus with real structure — 400 made-up words with Zipfian 
 - INT8 W8A8 with static per-tensor activations, with dynamic per-token activations, and with SmoothQuant (α = 0.5) before static per-tensor activations;
 - FP8 E4M3 with per-channel weights and per-token activations.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track B: train, add outliers, quantize seven ways, evaluate (102 lines)</summary>
 
 ```python

@@ -133,7 +133,7 @@ An integer add with *different* input scales needs two requantization multiplier
 
 The code below folds a BatchNorm into a convolution expressed as a matrix, verifies the outputs match, then quantizes a residual add with different input scales two ways — with per-input multipliers, and with a forced shared scale — and measures what sharing costs.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>BatchNorm folding and residual-add requantization, checked numerically (41 lines)</summary>
 
 ```python

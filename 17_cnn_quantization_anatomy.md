@@ -99,7 +99,7 @@ The **first convolution** sees raw pixels, has only 3 input channels (so $K = 27
 
 The code below builds the 144-channel depthwise layer of a MobileNetV2 expansion block, folds BatchNorm with running variances spanning four decades, and quantizes it per-tensor and per-channel. It then compares the activation ranges of ReLU6, ReLU and SiLU on the same pre-activations.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Folded depthwise weights and activation ranges (26 lines)</summary>
 
 ```python

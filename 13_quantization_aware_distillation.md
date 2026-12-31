@@ -89,7 +89,7 @@ With a one-hot label, $q = e_y$, every class except $y$ receives the gradient $p
 
 The experiment trains a full-precision MLP classifier on noisy labels, quantizes it to 3 bits, and fine-tunes the quantized student on only 10% of the data with either the task loss or KL to the teacher — same optimizer, same steps, same straight-through gradients.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Task-loss QAT vs QAD for a 3-bit student, in NumPy (57 lines)</summary>
 
 ```python

@@ -117,7 +117,7 @@ Both compose with `torch.compile`, which fuses the dequantization into the surro
 
 The code builds an LLM-shaped linear layer — 4096 inputs, 1024 outputs, heavy-tailed (Student-t) weights with column scales that vary, and 256 tokens of activations with six systematic outlier features 15–40× larger than the rest. It applies each weight-only baseline and reports bits per weight, weight SQNR and output SQNR, then runs LLM.int8()'s vector-wise INT8 matmul with and without the outlier decomposition.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>RTN, NF4, HQQ and LLM.int8() on one layer (60 lines)</summary>
 
 ```python

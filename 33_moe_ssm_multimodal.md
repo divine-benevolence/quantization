@@ -92,7 +92,7 @@ Two different quantizations meet here:
 
 The code has three parts. **A**, MoE: calibration tokens per expert under Zipf-skewed top-2 routing over 64 experts; GPTQ quality as a function of how many tokens an expert receives; per-token error of an MoE layer against a dense layer; and router flips under INT8/INT4 router weights. **B**, SSM: a Mamba-style diagonal scan over 4096 steps with the decay quantized to INT8, cast to FP16, or kept in FP32 with INT8 inputs. **C**, embeddings: recall@10 on a clustered synthetic corpus under model-quantization noise and stored as INT8 or binary vectors.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>MoE coverage and routing, SSM decay, embedding recall (71 lines)</summary>
 
 ```python

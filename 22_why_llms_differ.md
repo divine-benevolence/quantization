@@ -133,7 +133,7 @@ On an H100 ($R = 295$ in BF16), $M^* \approx 295$ tokens for BF16 weights and $\
 
 The code computes intensities for an 8192 × 8192 layer, roofline step times for Llama-3.1-8B, the byte split of ResNet-50 at batch 1 and 32, the KV-cache crossover for Llama-3.1-8B and 70B, and the cost of per-token scales. It uses the H100 SXM's published bandwidth and dense peaks; real kernels reach 70–90% of these bounds, so ratios are more reliable than absolute times.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Prefill vs decode, ResNet vs Llama, weights vs KV (48 lines)</summary>
 
 ```python

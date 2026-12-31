@@ -239,7 +239,7 @@ The stylesheet (`assets/css/lattice.css`) defines a fixed set. **Do not invent c
 | Spec sheet | `<dl class="spec cN">` with `<dt>`/`<dd>` | One tool or format on a fixed template |
 | Decision tree | `.dtree` > `.dq` (question) > `.da` (branch, `.dl` label) > `.dr cN` (recipe) | Decision guides |
 | Callout | `.callout` plus one of `check`, `pitfall`, `practice`, `frontier`, `history`, `hw`, with `<span class="ct">` | Numerical checks, warnings, recipes, open questions |
-| Code fold | `<details class="code-fold">` with a `<summary>` that says what and how many lines | Long code |
+| Code fold | `<details class="code-fold" markdown="1">` with a `<summary>` that says what and how many lines | Long code |
 | Self-check | `<details class="check">` | Check-yourself questions |
 | Lab | `<div class="lab" data-lab="NAME"><noscript>…</noscript></div>` | Interactive instruments |
 
@@ -251,7 +251,7 @@ MathJax 3. Inline `$…$`; display `$$…$$` with blank lines around. Derive, do
 
 - A ```` ```python ```` block **immediately followed by a ```` ```text ```` block** is an experiment: `tools/run_snippets.py` runs it in a fresh interpreter (120 s limit, single-threaded BLAS) and replaces the text block with what it printed. `--check` fails CI if any output is stale. Experiments must be deterministic: fixed seeds, no timings, no network.
 - Code that needs a GPU, a model download or a vendor toolkit starts with `# no-run —` and a note on what it needs. It must still use real API and argument names; check it against the library whenever the library can be installed.
-- Rung 3 of every method chapter carries an experiment whose numbers the text quotes, inside a `<details class="code-fold">` whose summary gives the line count.
+- Rung 3 of every method chapter carries an experiment whose numbers the text quotes, inside a `<details class="code-fold" markdown="1">` whose summary gives the line count.
 - **Hands-on chapters use two tracks**: Track A is the real toolchain on a real model (`# no-run`, with checkpoints a reader can verify); Track B is a self-contained NumPy miniature that runs here and prints every number the chapter quotes.
 
 ### 4.5 Labs

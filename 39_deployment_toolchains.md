@@ -194,7 +194,7 @@ Appendix D builds the hardware view of this table.
 
 The code takes one layer — 256 input channels, 128 output channels, BatchNorm-folded weights whose channel ranges span about 100× — and three kinds of input: a post-ReLU tensor, a post-SiLU tensor, and a LayerNorm output with four outlier channels 30× larger than the rest. It quantizes activations per tensor with min–max ranges taken from the batch itself, so that clipping plays no part and **only the scheme differs**, and reports the median over output channels of the layer-output SQNR — the median, because the next layer's normalization rescales every channel to comparable importance.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Every enforced scheme on one layer (77 lines)</summary>
 
 ```python
@@ -335,7 +335,7 @@ The hardware chooses the toolchain; you choose the **mode** and the **repairs**:
 | 8-bit activations on transformers (NPUs) | LayerNorm and residual outliers collapse SQNR | A16W8 on the sensitive tensors (QNN, LiteRT 16x8, Hailo 16-bit), or SmoothQuant first |
 | Weight-only compression (Core ML) | Size and bandwidth savings, FP16 compute | Expect speed-ups only where memory-bound |
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>TensorRT through Model Optimizer</summary>
 
 ```python
@@ -354,7 +354,7 @@ torch.onnx.export(model, torch.randn(1, 3, 224, 224, device="cuda"), "resnet50.q
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>ONNX Runtime static quantization</summary>
 
 ```python
@@ -373,7 +373,7 @@ quantize_static("resnet50.pre.onnx", "resnet50.qdq.onnx", Reader(calib_batches),
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>OpenVINO with NNCF</summary>
 
 ```python
@@ -389,7 +389,7 @@ llm_int4 = nncf.compress_weights(ov_llm, mode=nncf.CompressWeightsMode.INT4_ASYM
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>LiteRT full-integer, then Vela for Ethos-U</summary>
 
 ```python
@@ -407,7 +407,7 @@ open("mobilenet_v2_int8.tflite", "wb").write(conv.convert())
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>AIMET for the Hexagon NPU</summary>
 
 ```python
@@ -424,7 +424,7 @@ sim.export("export", "model_a16w8", dummy_input)          # export/model_a16w8.o
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Core ML weight compression and W8A8</summary>
 
 ```python
@@ -442,7 +442,7 @@ ml_w8a8 = cto.coreml.linear_quantize_weights(ml_a8, config=cto.coreml.Optimizati
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Hailo Dataflow Compiler</summary>
 
 ```python

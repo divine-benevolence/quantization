@@ -104,7 +104,7 @@ No data, no gradients through the model, and minutes for a 70B model — which m
 
 The code builds a two-layer ReLU block whose first layer has channel ranges spanning over 300× (as a folded depthwise convolution can), equalizes it, verifies the float output is unchanged, and measures per-tensor INT8 output SQNR before and after. It then applies analytical bias correction to a 4-bit second layer and runs an HQQ-style zero-point optimization on Laplace weights.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>CLE, bias correction and HQQ-style zero-point optimization, from scratch (52 lines)</summary>
 
 ```python

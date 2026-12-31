@@ -90,7 +90,7 @@ ViTs sit in the middle on every axis, which is why methods move through them in 
 
 The code builds the three distributions of a ViT-B block and quantizes each. **1:** post-LN activations of 197 tokens × 768 channels, where 12 channels have LayerNorm gains of 8–20 and offsets of several units, feeding a QKV-sized linear layer with 8-bit weights. **2:** attention probabilities for a peaked head (one dominant key per query) and a diffuse one, multiplied by a value matrix. **3:** post-GELU activations with rare large pre-activations, feeding FC2. Each line reports SQNR at the *output* of the following operation.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Post-LN, softmax and post-GELU under four quantizers each (55 lines)</summary>
 
 ```python

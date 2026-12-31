@@ -114,7 +114,7 @@ At batch 1 the GEMM is a matrix-vector product. Tensor-core tiles need at least 
 
 The code runs an INT8 GEMM with int32 accumulation and epilogue scales against the fake-quant float reference, counts the in-loop rescales a g128 W4A8 GEMM needs, verifies the `0x6400` unpack and AWQ's pairing on a real packed word, simulates a 14-bit FP8 accumulator with and without promotion every 128 elements, and computes the W4A16 speed-up curve for an 8192 × 8192 layer on an H100.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>The quantized GEMM, instruction by instruction (60 lines)</summary>
 
 ```python
@@ -228,7 +228,7 @@ At small M the weight bytes dominate and the speed-up over BF16 is 16/b<sub>w</s
 | 64–300 | transition | W4A16 still helps a little; W8A8 FP8/INT8 now wins | W4A16 at or below BF16 speed |
 | > 300 (prefill) | compute | FP8/INT8 or FP4 GEMMs (CUTLASS, DeepGEMM); BF16 for W4A16 | W4A16 slower than BF16 |
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Measure the crossover on your own GPU</summary>
 
 ```python

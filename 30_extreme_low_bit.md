@@ -116,7 +116,7 @@ Perplexity is a poor detector of low-bit damage. It averages log-probability of 
 
 The code quantizes a 512 × 1024 layer of heavy-tailed weights with uniform RTN at 4, 3 and 2 bits; 2-bit RTN after Hadamard incoherence; 2-bit additive vector quantization (two 256-entry codebooks over 8-dimensional vectors) with and without incoherence; PB-LLM-style partial binarization; plain binarization; and post-training absmean ternarization. It then adds increasing noise to a synthetic language-model head and compares perplexity, KL-divergence and top-1 flips.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>2-bit codebooks, binary, ternary, and how to detect collapse (60 lines)</summary>
 
 ```python

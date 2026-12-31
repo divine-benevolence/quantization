@@ -5,7 +5,8 @@
     python3 tools/check_site.py _site /quantization # ...and check the built site under that baseurl
 
 Source rules (PROMPT.md §4.2): no inline style attributes; links inside raw HTML point at .html pages,
-because jekyll-relative-links rewrites .md links only in Markdown syntax; every chapter has a description
+because jekyll-relative-links rewrites .md links only in Markdown syntax; code folds carry markdown="1",
+because kramdown leaves the Markdown inside raw HTML alone without it; every chapter has a description
 and six rung markers. Standing rules from the owner: the references page (Appendix E, "Bibliography &
 Sources") is the last entry of the navigation, and the appearance button is the paint-palette icon alone
 (no text label, never "Aa"). Site checks: the generated JSON parses, and every internal href/src in every built
@@ -31,6 +32,8 @@ def lint():
             errors.append(f"{name}: inline style attribute near {body[max(0, m.start() - 40):m.start() + 40]!r}")
         for m in re.finditer(r"href=\"(\./)?[0-9a-z_]+\.md(#[^\"]*)?\"", body):
             errors.append(f"{name}: raw-HTML link to a .md file ({m.group(0)}); use .html")
+        for m in re.finditer(r'<details class="code-fold"(?![^>]*\bmarkdown="1")[^>]*>', body):
+            errors.append(f"{name}: {m.group(0)} needs markdown=\"1\", or its code renders as plain text")
         if re.match(r"\d\d_", name):
             if not re.search(r"^description:", src, re.M):
                 errors.append(f"{name}: no description in front matter")

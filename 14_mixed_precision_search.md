@@ -95,7 +95,7 @@ This is a multiple-choice knapsack problem: NP-hard in general, but with a few d
 
 The allocation above assumes errors **add**: that quantizing several layers costs the sum of what each costs alone. The experiment below tests that. It measures one-layer-at-a-time sensitivities in an 8-layer network whose layers have different weight distributions (heavy-tailed layers are harder to quantize), solves the knapsack exactly, and compares the predicted and actual end-to-end SQNR of the uniform and mixed assignments.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Sensitivity sweep and exact knapsack bit allocation (43 lines)</summary>
 
 ```python

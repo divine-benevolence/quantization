@@ -281,7 +281,7 @@ The activation zero-point $z_x$ costs a precomputed correction; a **weight** zer
 
 The code below runs one 4-input, 3-output layer through exactly this arithmetic — uint8 asymmetric activations, int8 symmetric weights, int32 bias, int32 accumulation, a Q31 fixed-point multiplier — and compares against the float result.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Integer-only linear layer, checked against FP32 (44 lines)</summary>
 
 ```python

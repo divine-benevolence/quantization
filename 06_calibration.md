@@ -149,7 +149,7 @@ Fit a Laplace (or Gaussian) to the tensor — one statistic, $\beta_L = \mathbb{
 
 SQNR in dB, from the implementation below on 200,000 samples each. Two patterns are robust. At 8 bits most methods are within 1 dB on well-behaved data — calibration hardly matters — while on outlier-laden data the choice spans 13 dB. At 4 bits min–max is always worst, by up to 6 dB, because the optimal clip moves far inside the range.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Five calibrators from scratch, including TensorRT-style entropy calibration (55 lines)</summary>
 
 ```python
