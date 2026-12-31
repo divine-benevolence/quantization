@@ -72,6 +72,8 @@ $$y = \frac{\sigma_\text{run}}{\sigma_B}\Big(\mathrm{FQ}\big(W\,\tfrac{\gamma}{\
 
 After a few epochs the running statistics are **frozen**: $\sigma_B$ and $\mu_B$ are replaced by $\sigma_\text{run}$ and $\mu_\text{run}$, the correction factor becomes exactly 1, and training continues on precisely the graph that will be deployed. PyTorch's fused `ConvBn*` QAT modules implement this, and `freeze_bn_stats` performs the switch.
 
+<details class="walk" id="walk-bnfold" data-walk="net/bnfold"><summary>BatchNorm folding: the normalisation disappears into the weights</summary></details>
+
 ## Observers: let them settle, then freeze
 
 Fake-quant modules start with **observers** that keep updating the scale and zero-point from running min/max statistics. Early on this tracks the weights and activations as they move. Later it becomes a problem: every scale update moves the grid under the weights, and the network never gets to adapt to a fixed grid. Freeze observers after the first few epochs (or learn the scales with LSQ, [Chapter 12](./12_qat_foundations.md), which replaces the observer with a gradient).
@@ -92,6 +94,8 @@ Fake-quant modules start with **observers** that keep updating the scale and zer
 </ol><div class="algo-note"><span class="an-k">This step</span><span class="an-t">A QAT schedule for a CNN, in order. Step through it; each line says what changes and why it is at that point in the schedule.</span></div></div>
 <div class="algo-foot">PyTorch's reference scripts freeze BN a few epochs in and observers about one epoch after that; the exact epoch matters less than the order.</div>
 </figure>
+
+<details class="walk" id="walk-qat" data-walk="qat/qat"><summary>Quantization-aware training: one step with fake quantization</summary></details>
 
 ## Baking in the deployment target's constraints
 
@@ -206,6 +210,8 @@ A weight with code $q$ moves by about $|q|/\sqrt{2n}$ codes per step. INT8 codes
 ### Power-of-two scales
 
 Rounding a scale $s$ up to $2^{\lceil \log_2 s \rceil}$ multiplies it by $2^u$ with $u \in [0, 1)$. The rounding noise power grows by $4^u$, so the SQNR loss is $6.02\,u$ dB — **3 dB on average** if $u$ is uniformly distributed and 6 dB at worst. Rounding to the nearest power of two caps the step-size loss at 3 dB, but for $u < 0$ the range shrinks to as little as $2^{-1/2} \approx 0.71$ of what calibration chose, clipping the top of the distribution. At 8 bits, where the calibrated range is close to the maximum, that clipping dominates (17.6 dB lost above). At 4 bits, where the MSE-optimal range already clips, nearest rounding is the better choice. QAT recovers part of either loss by moving weights to the new grid.
+
+<details class="walk" id="walk-apot" data-walk="qat/apot"><summary>Powers of two: multiply by shifting</summary></details>
 
 <div class="rung" data-r="4" data-t="QAT in PyTorch, end to end"></div>
 

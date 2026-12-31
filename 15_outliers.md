@@ -89,6 +89,10 @@ $$P(\text{zero}) = \operatorname{erf}\!\left(\frac{M}{2\,q_{\max}\,\sigma\sqrt{2
 
 The last row is the 2025–26 development: block-scaled formats confine each outlier's damage to its own 16- or 32-element block, which solves much of the problem without any of the four transforms ([Chapter 29](./29_fp8_and_fp4.md)).
 
+<details class="walk" id="walk-oclip" data-walk="calib/oclip"><summary>Outlier decomposition: a dense small part and a sparse exact part</summary></details>
+
+<details class="walk" id="walk-ocs" data-walk="calib/ocs"><summary>Outlier channel splitting: halve the outlier, use it twice</summary></details>
+
 ## CNN outliers are a different phenomenon
 
 Vision CNNs have large activations too, but they behave differently: they are **spatial and input-dependent** — a bright highlight, an edge, a specific object — rather than the same channel in every input. Two consequences. First, per-channel migration (SmoothQuant) has less to bite on: there is no stable per-channel scale to move into the weights. Second, the CNN toolbox emphasizes **calibration** (choosing a good static range) and **per-channel weights** (because CNN weight ranges differ per output channel after BatchNorm folding), not activation transforms. This difference is a large part of why LLM methods transfer to CNNs only partially ([Chapter 34](./34_cross_pollination.md)).

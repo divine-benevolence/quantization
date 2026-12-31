@@ -52,6 +52,8 @@ The MSE-optimal scalar quantizer for a density $p(x)$ with $k$ levels $c_1 < \do
 
 Alternating the two is Lloyd's algorithm — one-dimensional k-means. Applied per tensor or per channel to weights, it is **weight clustering** or **palettization**: store a small table of centroids and a $b$-bit index per weight. Core ML and many mobile toolchains support it natively ([Chapter 37](./37_other_formats.md)).
 
+<details class="walk" id="walk-palett" data-walk="prune/palett"><summary>Palettization: a short list of values and an index for each weight</summary></details>
+
 ### SqueezeLLM: sensitivity-weighted k-means
 
 | | |
@@ -72,9 +74,13 @@ SqueezeLLM weights each weight's squared error by the diagonal of the Fisher inf
 
 NF4 ([Dettmers et al., 2023](https://arxiv.org/abs/2305.14314)) fixes the levels in advance at quantiles of $\mathcal{N}(0, 1)$, so that a Gaussian-distributed block uses every level equally often. To include an exact zero, it builds 8 positive levels and 7 negative levels from two halves of the quantile function and merges them with 0, then normalizes to $[-1, 1]$; a block's absmax scales the table. With $\Phi^{-1}$ the normal quantile and an offset $\delta = 0.9677$ that keeps the extreme quantiles finite, the positive levels are $\Phi^{-1}$ evaluated at 8 equally spaced probabilities in $(0.5, \delta]$. The resulting 16 values are hard-coded in bitsandbytes — and reproduced exactly by this book's `nfLevels()`. Because the grid is fixed, NF4 needs no fitting and dequantizes with a 16-entry lookup.
 
+<details class="walk" id="walk-qlora" data-walk="kd/qlora"><summary>QLoRA: a 4-bit base with a float adapter</summary></details>
+
 ### Log and power-of-two grids
 
 A logarithmic grid places one level per octave: $\{0, \pm 2^{-k}, \ldots, \pm 2^{0}\}$. Multiplying by such a weight is a bit shift, so log-quantized networks need no multipliers — attractive for FPGAs and shift-only accelerators. Its relative step is 100%, far too coarse for most weights; its successful niche is **softmax probabilities** in ViTs, which span many decades and where order of magnitude is what matters ([Chapter 21](./21_vision_transformers.md)).
+
+<details class="walk" id="walk-apot" data-walk="qat/apot"><summary>Powers of two: multiply by shifting</summary></details>
 
 ## Vector quantization
 
@@ -98,6 +104,8 @@ Split each weight row into vectors of $d$ consecutive weights and replace each v
 
 AQLM represents each 8-weight vector as the **sum** of one codeword from each of $M$ learned codebooks, $\hat{v} = \sum_{m=1}^{M} c^{(m)}_{i_m}$, chosen by beam search to minimize the layer's output error; codebooks are then fine-tuned. With $M = 1$ codebook of $2^{16}$ entries over 8 weights it reaches 2 bits per weight; more codebooks add bits.
 
+<details class="walk" id="walk-aqlm" data-walk="llmq/aqlm"><summary>AQLM: a group of weights as a sum of code words</summary></details>
+
 ### QuIP#: incoherence plus a lattice
 
 | | |
@@ -113,6 +121,8 @@ AQLM represents each 8-weight vector as the **sum** of one codeword from each of
 | **Known failure modes** | Requires the randomized Hadamard transform at inference |
 
 QuIP# first applies a randomized Hadamard transform to make weights **incoherent** — no large entries, approximately Gaussian ([Chapter 27](./27_rotation_methods.md)). Gaussian-like data in 8 dimensions is quantized best by the **E8 lattice**, the densest sphere packing in 8 dimensions; QuIP# uses a 2-bit codebook built from E8 points ("E8P") that can be decoded with arithmetic instead of a large table, plus a residual stage for 3 and 4 bits.
+
+<details class="walk" id="walk-quip" data-walk="llmq/quip"><summary>QuIP# and QTIP: mix the weights, then round them in groups</summary></details>
 
 ### QTIP: trellis-coded quantization
 

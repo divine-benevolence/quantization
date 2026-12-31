@@ -93,6 +93,8 @@ The last two rows show both errors at once. Rounding never costs more than $s/2 
 
 <div class="lab" data-lab="quantizer"><noscript>Interactive: data histogram with quantization levels, transfer staircase, error histogram; controls for bit-width, symmetric/asymmetric, restricted range, clipping and rounding mode.</noscript></div>
 
+<details class="walk" id="walk-minmax" data-walk="calib/minmax"><summary>Min–max, per tensor: a conv weight from float32 to int8</summary></details>
+
 ### Signed, unsigned and the restricted range
 
 Signed 8-bit codes run from $-128$ to $127$: one more negative code than positive. Many integer pipelines restrict symmetric weights to $[-127, 127]$ instead. The TFLite quantization specification requires exactly this for int8 weights ([TFLite spec](https://ai.google.dev/edge/litert/models/quantization_spec)). Three reasons:
@@ -345,6 +347,8 @@ max |y_hat - y| = 0.00294  vs output step s_y = 0.00385
 <div class="lab" data-lab="intpipe"><noscript>Interactive: the integer-only pipeline for a small linear layer with editable inputs: input codes, int8 weights, int32 bias and accumulators, fixed-point multiplier and output codes.</noscript></div>
 
 <div class="callout check"><span class="ct">Numerical check</span>The integer path lands within 0.0029 of the FP32 result, under one output step ($s_y = 0.0039$). That error is the rounding of $x$, $W$ and $y$ themselves; the int32 bias and the Q31 multiplier ($M = 0.01203431 = 1653983222 \cdot 2^{-31} \cdot 2^{-6}$) contribute nothing visible at four decimal places. Note that $y_0$ sits at code 254 — the output range here was set from this one input, so it is almost saturated.</div>
+
+<details class="walk" id="walk-intconv" data-walk="calib/intconv"><summary>PTQ end to end: one convolution executed with integers only</summary></details>
 
 <div class="rung" data-r="4" data-t="Code, libraries and the bugs that bite"></div>
 

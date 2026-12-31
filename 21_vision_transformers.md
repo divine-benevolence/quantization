@@ -60,6 +60,8 @@ Attention probabilities are non-negative, sum to one over $N$ keys (197 for ViT-
 | **Twin uniform** (PTQ4ViT) | fine step on $[0, 2^{-k})$, coarse on $[0, 1]$ | best: large values get the coarse grid, the tail the fine one | good at 6 bits, weaker than log₂ at 4 | two scales, both powers of two apart | General PTQ at 6–8 bits |
 | **FP16 / FP8 softmax** | float | exact enough | exact enough | needs a float or FP8 PV path | GPUs (Hopper and later) |
 
+<details class="walk" id="walk-vitptq" data-walk="ptq/vitptq"><summary>Attention maps in a vision transformer: two step sizes, or a logarithm</summary></details>
+
 ## Post-GELU: asymmetry and a long tail
 
 GELU's output lies in $[-0.17, \infty)$: a small negative lobe and an unbounded positive tail. Symmetric quantization wastes half its codes on negatives that never go below −0.17; min–max asymmetric quantization spends almost all its codes on a positive tail set by rare outliers. PTQ4ViT applies its twin-uniform idea here too — one range for the negative lobe, another for the positives — and pairs it with a Hessian-guided search of both scales. Rung 3 shows that, measured on the next layer's output, most of the benefit comes from **clipping the positive tail**; the negative lobe carries little of the output's energy.

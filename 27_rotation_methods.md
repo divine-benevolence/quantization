@@ -73,6 +73,8 @@ QuaRot (Ashkboos et al., 2024) inserts randomized Hadamard rotations at four kin
 
 R1 and R2 are free because a linear map sits on both sides of them. R3 and R4 sit after nonlinearities (RoPE, the SwiGLU product) and must run online; QuaRot implements them as fused fast Hadamard kernels. With these four, every activation that enters a 4-bit GEMM — and the KV cache — is incoherent, and QuaRot ran Llama-2 models end to end at W4A4KV4 with a small perplexity increase.
 
+<details class="walk" id="walk-quarot" data-walk="llmq/quarot"><summary>QuaRot: rotate the hidden states so that no channel stands out</summary></details>
+
 ## SpinQuant: learning the rotation
 
 SpinQuant (Liu et al., 2024) observed that **different random rotations give noticeably different quantized accuracy**, so the choice of rotation is worth optimizing. It keeps R3 and R4 as online Hadamards and **learns R1 and R2** — the free, fused ones — by minimizing the quantized network's loss on calibration data.
@@ -83,10 +85,14 @@ $$R \leftarrow \Big(I + \tfrac{\eta}{2} A\Big)^{-1}\Big(I - \tfrac{\eta}{2} A\Bi
 
 which is exactly orthogonal for any step size (rung 3 proves it). Gradients pass through the quantizers with the straight-through estimator. After training, the learned R1 and R2 are folded into the weights like random ones — learning costs calibration time, not inference time.
 
+<details class="walk" id="walk-spin" data-walk="llmq/spin"><summary>SpinQuant: learn the rotation</summary></details>
+
 ## FlatQuant and DuQuant
 
 - **FlatQuant** (Sun et al., 2024) drops orthogonality: it learns an invertible **affine** transform per linear layer, $Y = (XP)(P^{-1}W)$, with $P$ structured as a Kronecker product of two small matrices so applying it online is cheap, plus learnable clipping. Not being restricted to rotations lets it flatten more aggressively; it reports W4A4 results within about a point of FP16 accuracy on Llama-3-70B.
 - **DuQuant** (Lin et al., 2024) uses outlier-aware **block-diagonal rotations**, then a **zigzag permutation** that distributes the outlier channels evenly across blocks, then another block rotation — so small, cheap rotations achieve what one large rotation would.
+
+<details class="walk" id="walk-flat" data-walk="llmq/flat"><summary>DuQuant, FlatQuant, OSTQuant: transforms with more freedom</summary></details>
 
 ## The cost question
 

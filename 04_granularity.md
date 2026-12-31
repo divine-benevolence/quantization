@@ -104,6 +104,8 @@ The underlying reason is the access pattern. A GPU GEMM tiles $K$ into chunks (e
 
 Activation scales follow different rules because activations change with every input. A **static per-tensor** scale is fixed at calibration and costs nothing at run time; a **dynamic per-token** scale is computed from each token's row on the fly (one max-reduction per token) and adapts to every input. [Chapter 9](./09_dynamic_vs_static.md) covers the trade in full; the granularity point is that per-token is the finest activation granularity an integer GEMM accepts, because the scale must factor out of the sum over $K$.
 
+<details class="walk" id="walk-granularity" data-walk="calib/granularity"><summary>Per tensor, per channel, per group: how many scales one weight gets</summary></details>
+
 <div class="rung" data-r="3" data-t="What granularity buys, in decibels and bits"></div>
 
 ## Effective bits per weight

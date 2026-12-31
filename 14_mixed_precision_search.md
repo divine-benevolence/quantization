@@ -50,9 +50,13 @@ HAWQ replaces measurement with the loss curvature. Under the second-order expans
 | **HAWQ-V2** ([2020](https://arxiv.org/abs/1911.03852)) | average Hessian trace × $\|\hat{W} - W\|^2$ | Pareto frontier | trace via Hutchinson; handles activations | You want a principled per-layer error |
 | **HAWQ-V3** ([2021](https://arxiv.org/abs/2011.10680)) | same | integer linear program with size, latency or BOPS constraints | integer-only inference, hardware-aware | The constraint is latency on a specific device |
 
+<details class="walk" id="walk-hawq" data-walk="ptq/hawq"><summary>Hessian-aware bit allocation: spend bits where the loss is curved</summary></details>
+
 ### HAQ: search with the hardware in the loop
 
 HAQ ([Wang et al., 2019](https://arxiv.org/abs/1811.08886)) trains a reinforcement-learning agent to pick per-layer bit-widths, rewarding accuracy and penalizing *measured* latency or energy from a hardware simulator or the device itself. It captures what proxies miss — real kernels are faster at some widths than others — at the cost of a search that is far more expensive than a proxy.
+
+<details class="walk" id="walk-autoq" data-walk="ptq/autoq"><summary>Searching for bit-widths: propose, measure, reward</summary></details>
 
 ## Mixed precision in shipped systems
 
@@ -84,6 +88,8 @@ With per-layer errors $\Omega_\ell(b)$ and sizes $n_\ell$, choose $b_\ell \in B$
 $$\min_{\{b_\ell\}} \sum_\ell \Omega_\ell(b_\ell) \quad \text{subject to} \quad \sum_\ell n_\ell\, b_\ell \le \bar{b} \sum_\ell n_\ell.$$
 
 This is a multiple-choice knapsack problem: NP-hard in general, but with a few dozen layers and five bit-widths it is solved exactly by dynamic programming over the budget, or by an integer linear program (HAWQ-V3). A Lagrangian relaxation — minimize $\Omega_\ell(b) + \lambda n_\ell b$ independently per layer and sweep $\lambda$ — traces the convex hull of the frontier exactly and is what the lab above uses. A greedy "upgrade the best marginal layer" pass is common and not optimal.
+
+<details class="walk" id="walk-exl" data-walk="llmq/exl"><summary>EXL2 and EXL3: any average bit-rate</summary></details>
 
 ## Where the additive model holds, and where it misleads
 

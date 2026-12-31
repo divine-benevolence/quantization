@@ -51,6 +51,8 @@ Inside the range, gradients pass through unchanged; outside, they are blocked, w
 
 **Its bias.** The STE gradient is not the gradient of anything: no function of $x$ has the quantized forward value and an identity derivative. It is biased relative to the true gradient of the expected loss. Yin et al. showed that the "coarse gradient" it produces still correlates positively with the population gradient for suitable activation choices, so descent along it decreases the loss on average ([2019](https://arxiv.org/abs/1903.05662)) — the reason it works anyway.
 
+<details class="walk" id="walk-qat" data-walk="qat/qat"><summary>Quantization-aware training: one step with fake quantization</summary></details>
+
 ## Learned quantizers
 
 ### LSQ: learning the step size
@@ -79,6 +81,8 @@ where $N$ is the number of weights in the layer (or features, for activations). 
 
 <div class="lab" data-lab="lsq"><noscript>Interactive: LSQ gradient descent on the step size for Gaussian, Laplace or Student-t data at 2–8 bits, with and without LSQ's gradient scale, against the MSE-optimal step.</noscript></div>
 
+<details class="walk" id="walk-lsq" data-walk="qat/lsq"><summary>LSQ: learn the step size together with the weights</summary></details>
+
 ### LSQ+, PACT, DSQ and TQT
 
 | Method | What is learned | Gradient trick | Best for | Choose this when |
@@ -88,6 +92,8 @@ where $N$ is the number of weights in the layer (or features, for activations). 
 | **PACT** ([2018](https://arxiv.org/abs/1805.06085)) | activation clip $\alpha$ in $y = \operatorname{clip}(x, 0, \alpha)$ | $\partial y/\partial \alpha = \mathbb{1}[x \ge \alpha]$, L2 on $\alpha$ | post-ReLU activations at 2–4 bits | You want only the clip learned |
 | **DSQ** ([2019](https://arxiv.org/abs/1908.05033)) | soft staircase shape | tanh-based differentiable quantizer, sharpened over training | very low bits | Avoiding STE bias early in training |
 | **TQT** ([2020](https://arxiv.org/abs/1903.08066)) | $\log_2$ of the threshold | gradient on $\log_2 t$, scales restricted to powers of two | shift-only hardware | Requantization must be a shift |
+
+<details class="walk" id="walk-pact" data-walk="qat/pact"><summary>PACT: learn where the ReLU should stop</summary></details>
 
 ## BatchNorm during QAT
 
@@ -206,6 +212,8 @@ Consider one latent weight $w$ whose ideal value $w^*$ lies between grid points 
 - **Oscillation dampening:** add $\lambda \sum (w - \hat{w})^2$ to the loss, pulling latent weights toward their grid points and away from boundaries.
 - **Iterative freezing:** track how often each weight's code flips; freeze weights whose flip frequency exceeds a threshold at their most frequent code.
 
+<details class="walk" id="walk-dampen" data-walk="qat/dampen"><summary>Oscillation: a weight that cannot settle, and how to calm it</summary></details>
+
 <div class="rung" data-r="4" data-t="QAT in PyTorch and TorchAO"></div>
 
 ## QAT in code
@@ -255,6 +263,10 @@ TorchAO's newer `QATConfig` API wraps the same prepare/convert steps around any 
 - **The low-bit frontier is QAT territory.** ParetoQ maps how 1–4-bit QAT scales with tokens and finds a transition between 2 and 3 bits in how much the weights change from their full-precision values ([Chapter 30](./30_extreme_low_bit.md)).
 
 <div class="callout frontier"><span class="ct">Open question</span>The STE is a heuristic with a decades-old pedigree and no complete theory. Better gradient estimators — stochastic relaxations, proximal methods, learned surrogates — keep appearing, but none has displaced the STE plus learned scales in production QAT.</div>
+
+<details class="walk" id="walk-llmqat" data-walk="qat/llmqat"><summary>QAT for language models: block by block, then the steps alone</summary></details>
+
+<details class="walk" id="walk-paretoq" data-walk="qat/paretoq"><summary>ParetoQ: one budget, more weights or more bits?</summary></details>
 
 <div class="rung-end"></div>
 

@@ -99,6 +99,10 @@ print("LSQ matches torch._fake_quantize_learnable_per_tensor_affine:", torch.all
 
 </details>
 
+<details class="walk" id="walk-qat" data-walk="qat/qat"><summary>Quantization-aware training: one step with fake quantization</summary></details>
+
+<details class="walk" id="walk-lsq" data-walk="qat/lsq"><summary>LSQ: learn the step size together with the weights</summary></details>
+
 ## QAT on MobileNetV2
 
 Wrap every `Conv2d` and `Linear` so its weight (per output channel) and its input (per tensor) pass through a quantizer, initialize the steps from Chapter 42's calibration, and fine-tune from the float weights with a small learning rate. BatchNorm is folded first and frozen, which is the simplest correct treatment; [Chapter 19](./19_cnn_qat_practice.md) covers folding with running statistics during QAT.

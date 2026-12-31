@@ -47,9 +47,15 @@ In ordinary QAT ([Chapter 12](./12_qat_foundations.md)) the quantized model is t
 
 The $T^2$ factor keeps gradient magnitudes comparable across temperatures. For QAD of LLMs, $T = 1$ is common, and storing the teacher's **top-$k$ logits** per token ($k$ = 64–128) instead of the full vocabulary makes offline distillation affordable.
 
+<details class="walk" id="walk-qad" data-walk="kd/qad"><summary>Quantization-aware distillation: the float model teaches its quantized copy</summary></details>
+
+<details class="walk" id="walk-kdlogit" data-walk="kd/kdlogit"><summary>Logit distillation: learn from the teacher’s doubts</summary></details>
+
 ## Forward or reverse KL?
 
 **Forward** KL, $\mathrm{KL}(p_t \,\|\, p_s)$, penalizes the student for assigning low probability where the teacher assigns high probability: it is **mean-seeking** and makes the student cover all of the teacher's modes. **Reverse** KL, $\mathrm{KL}(p_s \,\|\, p_t)$, penalizes the student for putting mass where the teacher does not: **mode-seeking**. When the student has the same capacity as the teacher — the QAD case, where only precision differs — forward KL is the natural choice: the student can represent the teacher's whole distribution, and every token's full distribution carries signal. Reverse and on-policy variants matter more when a small student cannot cover a large teacher.
+
+<details class="walk" id="walk-seqkd" data-walk="kd/seqkd"><summary>Distilling language models: whose text is graded?</summary></details>
 
 ## QAD versus task-loss QAT
 

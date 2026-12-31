@@ -116,6 +116,8 @@ print("hand-decoded == gguf-py:", np.array_equal(mine, ref.astype(np.float32)))
 
 <div class="callout practice"><span class="ct">Checkpoints for Track A</span><ul><li><b>Q8_0 and Q6_K</b> should be nearly indistinguishable from BF16 in KL and top-token agreement.</li><li><b>Q4_K_M</b> is the knee of the curve on most models: about a third of BF16's size with a KL an order of magnitude above Q6_K's ([Chapter 36](./36_gguf_part2.md)).</li><li><b>Below four bits</b> KL climbs steeply, and the imatrix becomes the difference between usable and not — the I-quants will not even quantize without one.</li><li><b>File sizes</b> should match the type's bits per weight times the parameter count, plus the higher-precision tensors the type mix keeps (embeddings, output, some attention tensors).</li><li><b>The hand-decoded block</b> must match gguf-py exactly. If it doesn't, check nibble order: element j and j + 16 share byte j.</li></ul></div>
 
+<details class="walk" id="walk-gguf" data-walk="llmq/gguf"><summary>GGUF Q4_K: scales that are quantized themselves</summary></details>
+
 <div class="rung" data-r="3" data-t="Track B: the pipeline on a model you can read"></div>
 
 ## Writing and reading the files yourself

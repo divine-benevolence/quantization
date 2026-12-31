@@ -85,6 +85,8 @@ FP8 comes in two layouts, standardized in the NVIDIA/Arm/Intel proposal and adop
 
 AMD's MI300 implemented **FNUZ** variants ("finite, NaN, unsigned zero"): no negative zero (that pattern becomes the single NaN) and the bias increased by one. E4M3FNUZ therefore tops out at 240, not 448, and the same bits decode to *half* the OCP value. Mixing checkpoints between the two conventions without conversion silently halves or doubles every weight.
 
+<details class="walk" id="walk-fp8" data-walk="qat/fp8"><summary>Casting to FP8 (E4M3): sign, exponent, mantissa</summary></details>
+
 ### FP6 and FP4
 
 The OCP MX specification adds **FP6** in two flavours, E3M2 (max 28) and E2M3 (max 7.5), and **FP4 E2M1**, which has no infinity, no NaN and exactly fifteen distinct values:
@@ -168,9 +170,13 @@ where $e_{\max}^{\text{elem}}$ is the exponent of the element format's largest n
 
 NVFP4's design is deliberately two-level. The E4M3 block scale has only 3 mantissa bits and a range of about 17 binades; a per-tensor FP32 scale first maps the tensor's maximum to $448 \times 6$, so that every block scale lands inside E4M3's range ([NVIDIA, 2025](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/)).
 
+<details class="walk" id="walk-fp4" data-walk="qat/fp4"><summary>Block-scaled FP4: MXFP4 and NVFP4</summary></details>
+
 ## Log and power-of-two formats
 
 A **log** quantizer stores $\operatorname{round}(\log_2 |x|)$ and a sign: every level is a power of two, so multiplication by a weight is a bit shift. It is the cheapest possible multiplier and the coarsest possible grid (one level per octave, a relative step of 100%). It survives in two places: shift-only accelerators and FPGA flows, and the **log₂ quantization of softmax outputs** in ViTs ([Chapter 21](./21_vision_transformers.md)), where values span many decades and only their order of magnitude matters.
+
+<details class="walk" id="walk-apot" data-walk="qat/apot"><summary>Powers of two: multiply by shifting</summary></details>
 
 <div class="rung" data-r="3" data-t="Float vs integer error, derived"></div>
 

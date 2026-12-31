@@ -74,6 +74,10 @@ for name, recipe in RECIPES.items():
 
 </details>
 
+<details class="walk" id="walk-gptq" data-walk="llmq/gptq"><summary>GPTQ: round one column, let the others absorb the error</summary></details>
+
+<details class="walk" id="walk-awq" data-walk="llmq/awq"><summary>AWQ: scale up the columns that see large activations</summary></details>
+
 ## Measure quality on the same tokens
 
 Perplexity alone is not enough ([Chapter 48](./48_evaluating_quantized_models.md)): compute it, but also the **KL divergence** from the BF16 model's next-token distribution to the quantized model's, and how often their top tokens agree — on exactly the same token positions, with both models loaded side by side so no distribution ever needs storing.

@@ -139,6 +139,10 @@ for name, ctor in (("resnet18", tv.models.resnet18), ("mobilenet_v2", tv.models.
 
 <div class="callout practice"><span class="ct">Checkpoints for Track A</span><ul><li><b>After folding</b>, top-1 must equal the unfolded model's to the last image. If it moved, the fold is wrong — stop.</li><li><b>ResNet-18</b> with per-channel weights and any sensible calibrator should land within a few tenths of a point of FP32; per-tensor weights cost a little more.</li><li><b>MobileNetV2</b> with per-tensor weights should collapse towards chance — Krishnamoorthi (2018) reported about 0.1% top-1 under per-layer INT8 — and recover to within one to two points of FP32 with per-channel weights ([Chapter 18](./18_cnn_ptq_practice.md)).</li><li><b>The lowest per-layer SQNR</b> under per-tensor weights should be MobileNetV2's depthwise convolutions: the layers whose folded filters span the widest ranges ([Chapter 17](./17_cnn_quantization_anatomy.md)).</li></ul></div>
 
+<details class="walk" id="walk-minmax" data-walk="calib/minmax"><summary>Min–max, per tensor: a conv weight from float32 to int8</summary></details>
+
+<details class="walk" id="walk-intconv" data-walk="calib/intconv"><summary>PTQ end to end: one convolution executed with integers only</summary></details>
+
 <div class="rung" data-r="3" data-t="Track B: every number, computed"></div>
 
 ## The miniature, end to end

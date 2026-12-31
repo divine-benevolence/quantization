@@ -52,6 +52,8 @@ $$\frac{r^{(1)}_i}{s_i} = r^{(2)}_i\, s_i \quad\Longrightarrow\quad s_i = \sqrt{
 
 so both become $\sqrt{r^{(1)}_i r^{(2)}_i}$. For chains of more than two layers, equalize consecutive pairs and iterate until the scales stop changing. The paper shows this choice maximizes the total per-channel precision $\sum_i \tfrac{r_i}{R}$ of both layers under per-tensor quantization.
 
+<details class="walk" id="walk-cle" data-walk="ptq/cle"><summary>Cross-layer equalization: move range from one layer to the next</summary></details>
+
 ### Absorbing high biases
 
 Equalization can grow the first layer's biases, and with them the range of its activations. If a channel's pre-activation $z_i = W_{1,i} x + b_{1,i}$ is (almost) always above some $c_i \ge 0$, then $\mathrm{relu}(z_i) = \mathrm{relu}(z_i - c_i) + c_i$ there, and the constant $c_i$ can be moved into the next layer's bias: $b_1 \leftarrow b_1 - c$, $b_2 \leftarrow b_2 + W_2 c$. The activation range shrinks by $c_i$ at no cost. Without data, $c_i$ comes from the BatchNorm statistics: if the pre-activation is roughly $\mathcal{N}(\beta_i, \gamma_i^2)$, choosing $c_i = \max(0, \beta_i - 3\gamma_i)$ is exact for all but 0.15% of inputs.
@@ -68,6 +70,10 @@ $$\mathbb{E}[\mathrm{relu}(z)] = \gamma\,\varphi\!\left(\frac{\beta}{\gamma}\rig
 
 with $\varphi$ and $\Phi$ the standard normal density and CDF.
 
+<details class="walk" id="walk-dfq" data-walk="ptq/dfq"><summary>Data-free ranges: read them from BatchNorm</summary></details>
+
+<details class="walk" id="walk-bc" data-walk="ptq/bc"><summary>Bias correction: remove the average shift that rounding leaves</summary></details>
+
 ### Distilled calibration data: ZeroQ
 
 ZeroQ ([Cai et al., 2020](https://arxiv.org/abs/2001.00281)) synthesizes inputs instead of reasoning about statistics. Starting from random noise images, it optimizes the inputs so that the mean and variance at every BatchNorm layer match the stored running statistics:
@@ -75,6 +81,8 @@ ZeroQ ([Cai et al., 2020](https://arxiv.org/abs/2001.00281)) synthesizes inputs 
 $$\min_{x}\; \sum_{\ell} \left\|\mu_\ell(x) - \mu_\ell^{\text{BN}}\right\|_2^2 + \left\|\sigma_\ell(x) - \sigma_\ell^{\text{BN}}\right\|_2^2.$$
 
 The resulting "distilled data" looks nothing like natural images but reproduces the activation ranges well enough to calibrate. ZeroQ also uses it to measure per-layer sensitivity for mixed precision. The idea needs BatchNorm; LLMs have none, and their data-free analogue is to let the model generate its own text (LLM-QAT, [Chapter 13](./13_quantization_aware_distillation.md)).
+
+<details class="walk" id="walk-zsq" data-walk="ptq/zsq"><summary>Zero-shot data: make an input that BatchNorm believes in</summary></details>
 
 ### Data-free rounding: SQuant
 
@@ -87,6 +95,8 @@ HQQ ([Badri & Shaji, 2023](https://mobiusml.github.io/hqq_blog/)) is the LLM-era
 $$W_e \leftarrow \operatorname{shrink}_{p}\!\left(W - \hat{W}(z),\ \beta\right), \qquad z \leftarrow \operatorname{mean}\!\left(W_q - \frac{W - W_e}{s}\right).$$
 
 No data, no gradients through the model, and minutes for a 70B model — which makes it the fastest way to put a large LLM into 4, 3 or 2 bits for experimentation ([Chapter 23](./23_weight_only_baselines.md)).
+
+<details class="walk" id="walk-hqq" data-walk="llmq/hqq"><summary>HQQ: a robust fit without calibration data</summary></details>
 
 <div class="rung" data-r="3" data-t="Checking equalization and correction numerically"></div>
 

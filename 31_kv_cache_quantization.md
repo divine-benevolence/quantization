@@ -70,6 +70,8 @@ KVQuant reported serving LLaMA-7B with context lengths up to one million tokens 
 | **V, per token** | one token across a group of channels | magnitude varies by token | 32–128 channels | 2–4-bit values |
 | **K and V, per tensor FP8** | the whole layer's cache | FP8's relative precision tolerates range | — | The cheap default on Hopper |
 
+<details class="walk" id="walk-kvq" data-walk="llmq/kvq"><summary>KV-cache quantization: keys by channel, values by token</summary></details>
+
 ## The full-precision window for recent tokens
 
 Most heads attend heavily to recent tokens, and many generation errors start there. Keeping the last $R$ tokens (KIVI uses 128) in full precision costs $R \times$ bytes-per-token — a fixed few megabytes, independent of context length — and removes quantization error exactly where attention mass concentrates. Together with keeping the attention-sink tokens (the first few) in full precision, it is the cheapest accuracy fix in KV quantization. Rung 3 shows a local head going from 4 dB to 26 dB with a 128-token window.

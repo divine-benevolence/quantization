@@ -55,6 +55,8 @@ with the activation maxima taken over a calibration set. After smoothing, channe
 
 $$\max|\hat X_j| = \max|\hat W_j| = \sqrt{\max|X_j| \cdot \max|W_j|}.$$
 
+<details class="walk" id="walk-smooth" data-walk="llmq/smooth"><summary>SmoothQuant: move the difficulty from activations to weights</summary></details>
+
 ## Folding the scale away
 
 $\hat X = X \operatorname{diag}(s)^{-1}$ must not cost a runtime operation. SmoothQuant folds it into whatever produces $X$:
@@ -90,6 +92,8 @@ After smoothing, both operands are INT8: per-output-channel weight scales and pe
 | Problem solved | depthwise-conv weight ranges in MobileNets | activation outlier channels in LLMs |
 
 Same idea, different era, different architecture: a diagonal similarity transform that leaves the float function unchanged and redistributes range to suit the quantizer. AWQ ([Chapter 25](./25_awq.md)) uses it for weight-only protection; rotation methods ([Chapter 27](./27_rotation_methods.md)) replace the diagonal with an orthogonal matrix.
+
+<details class="walk" id="walk-cle" data-walk="ptq/cle"><summary>Cross-layer equalization: move range from one layer to the next</summary></details>
 
 <div class="rung" data-r="3" data-t="Smoothing, measured"></div>
 

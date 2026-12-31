@@ -61,9 +61,13 @@ For each: the objective, the cost, when it wins, when it fails. All are implemen
 
 $c = \max_i |x_i|$ (or $[\min x, \max x]$ asymmetrically). It never clips, so it is perfect for bounded tensors (weights, sigmoid outputs, normalized inputs) and needs a single pass. It is fragile in two ways. One unusual batch with a large activation sets the range permanently. And for unbounded distributions the expected maximum **grows with the amount of calibration data** — for Gaussian data like $\sigma\sqrt{2\ln n}$ — so more calibration makes min–max *worse*. TensorRT nonetheless recommends its min–max calibrator for NLP models, because their outliers carry real information ([TensorRT docs](https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/work-quantized-types.html)); see the KL failure below.
 
+<details class="walk" id="walk-minmax" data-walk="calib/minmax"><summary>Min–max, per tensor: a conv weight from float32 to int8</summary></details>
+
 ### Moving-average (EMA) min–max
 
 Track $c_t = (1 - \lambda)\,c_{t-1} + \lambda \max_i |x_i^{(t)}|$ across batches. PyTorch's `MovingAverageMinMaxObserver` (default $\lambda = 0.01$) is the standard activation observer for QAT, where ranges drift as weights train. A single extreme batch moves $c$ by only $\lambda$ of its excess. The range it converges to is an *average per-batch maximum*, which clips the rare largest values.
+
+<details class="walk" id="walk-ema" data-walk="calib/ema"><summary>Min–max with a moving average: an activation range from calibration batches</summary></details>
 
 ### Mean of per-batch maxima
 
@@ -72,6 +76,8 @@ The same idea without the recency weighting: $c = \frac{1}{B}\sum_b \max_i |x_i^
 ### Percentile
 
 $c$ = the $p$-th percentile of $|x|$, typically 99.9, 99.99 or 99.999. It ignores a fixed fraction $1 - p$ of the tail. The choice of $p$ matters more than the method: 99.9 clips ten times more mass than 99.99. Percentile is the right tool when the tail is noise (rare spikes that carry no information) and the wrong one when the tail is signal (LLM outlier channels, where clipping destroys accuracy — [Chapter 15](./15_outliers.md)).
+
+<details class="walk" id="walk-pct" data-walk="calib/pct"><summary>Percentile clipping: give up the tail to resolve the bulk</summary></details>
 
 ### Histogram methods, and how the histogram is collected
 
@@ -101,9 +107,13 @@ Three details that the original slides gloss over, and that change the answer:
 
 KL protects the *shape* of the distribution, which is the right objective when what matters is the relative frequency of values (classification-like activations) and the wrong one when a few rare large values carry most of the signal. The numbers below show it: on Gaussian and Laplace data it is within a fraction of a dB of the best; on data with 0.1% large outliers at INT8 it clips to 30% of the max and loses 6 dB against min–max.
 
+<details class="walk" id="walk-kl" data-walk="calib/kl"><summary>KL calibration: compare the histogram before and after</summary></details>
+
 ### MSE and L2 search
 
 Grid-search $c$ to minimize $\frac{1}{n}\sum_i (x_i - \hat{x}_i(c))^2$. Direct, bit-width-aware (the optimum moves in as $b$ falls, exactly as the U-curve of [Chapter 3](./03_the_quantization_formula.md) predicts), and the most consistently good single-tensor objective. It is what PyTorch's `HistogramObserver` minimizes (an L2 search over histogram bins) and what most LLM toolkits use for weight clipping. Cost: one quantize-and-measure per candidate, cheap on a histogram.
+
+<details class="walk" id="walk-mse" data-walk="calib/mse"><summary>MSE grid search: try many clips, keep the best</summary></details>
 
 ### Cosine similarity and SQNR objectives
 
@@ -116,9 +126,15 @@ All the objectives above treat every element of the tensor as equally important.
 - **Output-weighted:** choose $c$ to minimize $\|W x - W \hat{x}\|^2$ (for activations) or $\|W X - \hat{W} X\|^2$ (for weights). This is the objective of AWQ's clip search ([Chapter 25](./25_awq.md)) and of reconstruction methods ([Chapter 11](./11_reconstruction_ptq.md)).
 - **Hessian-weighted:** weight each element's squared error by the diagonal of the loss Hessian, $\sum_i H_{ii}\,(x_i - \hat{x}_i)^2$ — the second-order Taylor estimate of the loss increase. HAWQ-style sensitivity ([Chapter 14](./14_mixed_precision_search.md)) uses the same quantity to allocate bits.
 
+<details class="walk" id="walk-seqmse" data-walk="ptq/seqmse"><summary>Sequential MSE: choose each scale by the layer output</summary></details>
+
+<details class="walk" id="walk-adascale" data-walk="ptq/adascale"><summary>AdaScale: refine the range by gradient descent</summary></details>
+
 ### ACIQ: analytical clipping
 
 Fit a Laplace (or Gaussian) to the tensor — one statistic, $\beta_L = \mathbb{E}|x - \mu|$ — and use the precomputed optimal ratio: $c = 9.90\,\beta_L$ at 8 bits, $5.03\,\beta_L$ at 4 ([Chapter 3](./03_the_quantization_formula.md)). No search, and excellent when the prior is right. When it is wrong it fails confidently: applied to Gaussian data at 8 bits, the Laplace prior sets $c$ at 1.67× the actual maximum.
+
+<details class="walk" id="walk-aciq" data-walk="calib/aciq"><summary>ACIQ: the best clip from a formula</summary></details>
 
 ### The results, side by side
 

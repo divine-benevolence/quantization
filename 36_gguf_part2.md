@@ -74,6 +74,8 @@ The **names lie by about half a bit**: "Q2_K" is 2.625 bits per weight, "Q3_K" 3
 
 Element $i$ of sub-block $k$ decodes to $y = d \cdot s_k \cdot q_i - d_\text{min} \cdot m_k$. Overhead: two FP16 superblock fields (32 bits) plus 8 × 12 bits of sub-block scale and min = 128 bits per 256 weights = 0.5 bits per weight — the same as Q4_0's FP16 per 32, but with an asymmetric min and a search-optimized scale per 32 weights.
 
+<details class="walk" id="walk-gguf" data-walk="llmq/gguf"><summary>GGUF Q4_K: scales that are quantized themselves</summary></details>
+
 ## I-quants: codebooks
 
 I-quants (also Kawrakow's, from 2024) move from scalar grids to **vector codebooks**, in the spirit of QuIP#'s lattice codebooks ([Chapter 30](./30_extreme_low_bit.md)). A group of 8 (or 4) weights' **magnitudes** is encoded as an index into a fixed grid of points — chosen from a lattice and stored as a table in the code — while signs are stored separately (for groups of 8, often 7 bits with the eighth implied by parity) and a scale is kept per sub-block.

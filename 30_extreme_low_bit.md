@@ -51,13 +51,19 @@ QuIP# (Tseng et al., 2024) combines three things:
 
 Incoherence is what makes a **fixed** lattice codebook work: the lattice is designed for Gaussian-like inputs, and Hadamard processing makes every layer's weights look like that.
 
+<details class="walk" id="walk-quip" data-walk="llmq/quip"><summary>QuIP# and QTIP: mix the weights, then round them in groups</summary></details>
+
 ## AQLM: additive codebooks
 
 AQLM (Egiazarian et al., 2024) represents each group of $d = 8$ weights as the **sum of $M$ codewords**, one from each of $M$ learned codebooks with $2^B$ entries: $w \approx c^{(1)}_{i_1} + \dots + c^{(M)}_{i_M}$. With one codebook of $2^{16}$ entries (or two of $2^8$), that is 16 bits per 8 weights — 2 bits per weight. The codes are chosen by beam search to minimize the layer's output error on calibration data, the codebooks are updated by gradient descent, and a final end-to-end fine-tuning pass adjusts codebooks and normalization layers. Learned codebooks adapt to whatever distribution the weights have, so AQLM does not need incoherence processing. Decoding needs codebook lookups and additions per weight group; kernels keep the codebooks in shared memory or cache.
 
+<details class="walk" id="walk-aqlm" data-walk="llmq/aqlm"><summary>AQLM: a group of weights as a sum of code words</summary></details>
+
 ## PB-LLM: partial binarization
 
 PB-LLM (Shang et al., 2023) binarizes most weights — sign times a per-row scale — and keeps a small fraction of **salient** weights (by magnitude or Hessian) in 8 bits, with GPTQ-style compensation of the binarization error. It shows that pure binarization of a pretrained model fails and that a few percent of salient weights carry much of the function. The catch is storage: the salient-weight mask costs about one bit per weight unless it is structured, so the effective bit-width is well above 1.
+
+<details class="walk" id="walk-bnn" data-walk="qat/bnn"><summary>Binary networks: a dot product with XNOR and a bit count</summary></details>
 
 ## BitNet and BitNet b1.58: ternary weights trained from scratch
 
@@ -68,6 +74,8 @@ $$\widetilde W = \operatorname{RoundClip}\Big(\frac{W}{\gamma + \epsilon},\, -1,
 and per-token absmax 8-bit activations. The zero is what makes ternary better than binary: weights near zero become exactly zero (sparsity, and no forced ±1 noise), and matrix multiplication becomes additions and subtractions only.
 
 **Why it must be trained from scratch.** Ternarizing a pretrained FP16 model throws away most of each weight's information (rung 3: 3.8 dB). The network has to *learn* weights that work as ternary values — the latent weights train under the quantizer from the first step, and the model's representations form around ternary arithmetic.
+
+<details class="walk" id="walk-bitnet" data-walk="qat/bitnet"><summary>BitNet b1.58: weights of −1, 0 and +1</summary></details>
 
 ### An honest reading of the scaling claims
 

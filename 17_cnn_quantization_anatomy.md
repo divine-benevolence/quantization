@@ -48,6 +48,8 @@ The fixes, in order of preference:
 2. **Cross-layer equalization** when the target is per-tensor only ([Chapter 10](./10_data_free_quantization.md)).
 3. **Keeping depthwise layers at 8 bits** when the rest goes to 4: they are a tiny fraction of parameters.
 
+<details class="walk" id="walk-granularity" data-walk="calib/granularity"><summary>Per tensor, per channel, per group: how many scales one weight gets</summary></details>
+
 ### MobileNetV2 and V3
 
 **MobileNetV2** adds inverted residuals with **linear bottlenecks**: the projection layer after the depthwise conv has no activation, so its output is signed and wide-ranged, and it feeds a residual add. **MobileNetV3** adds **Hardswish** (a negative tail down to −0.375) and **squeeze-and-excitation** blocks. Each is a known stress point, and together they make MobileNetV3 one of the hardest CNNs to quantize post-training.

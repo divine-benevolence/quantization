@@ -66,6 +66,10 @@ In training, computing a tensor's absolute maximum before quantizing it costs an
 
 Forward tensors — weights and activations — need **precision**: three mantissa bits give E4M3 twice the resolution of E5M2. Gradients need **range**: their magnitudes span many orders, and a per-tensor scale set by the largest gradient pushes the smallest below E4M3's 2⁻⁹ floor, where they flush to zero. E5M2 reaches 2⁻¹⁶. Transformer Engine's **HYBRID** format is exactly this split. Fine-grained scaling changes the calculus: with a scale per 128 elements, each tile's range is small enough for E4M3, and DeepSeek-V3 trained with E4M3 for all tensors using 1 × 128 activation tiles and 128 × 128 weight blocks.
 
+<details class="walk" id="walk-fp8" data-walk="qat/fp8"><summary>Casting to FP8 (E4M3): sign, exponent, mantissa</summary></details>
+
+<details class="walk" id="walk-lptrain" data-walk="qat/lptrain"><summary>Training in FP8: which tensor is rounded where</summary></details>
+
 ## FP4: NVFP4 and MXFP4
 
 FP4 (E2M1) has only 15 distinct values, ±{0.5, 1, 1.5, 2, 3, 4, 6} and 0. One scale per tensor is hopeless; both FP4 formats in production attach a scale to every small block.
@@ -80,6 +84,8 @@ The block size and the scale format **are** the whole difference. Smaller blocks
 ### Blackwell's native FP4 path
 
 Blackwell's fifth-generation tensor cores take FP4 elements and their block scales as inputs and apply the scales inside the MMA, accumulating in FP32 — so W4A4 FP4 GEMMs run with no software dequantization at all, at twice the FP8 rate. That is what makes NVFP4 W4A4 the first 4-bit format that speeds up both prefill and decode ([Chapter 22](./22_why_llms_differ.md)), and why the dequantization engineering of [Chapter 28](./28_w4a8_and_fullstack.md) becomes a format choice on this hardware.
+
+<details class="walk" id="walk-fp4" data-walk="qat/fp4"><summary>Block-scaled FP4: MXFP4 and NVFP4</summary></details>
 
 ## What is known about FP4 quality
 

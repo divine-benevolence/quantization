@@ -81,6 +81,8 @@ where $\overline{|x_j|}$ is channel $j$'s mean activation magnitude on the calib
 
 Both searches need only **forward passes** of one layer or block on cached calibration activations: no gradients, no Hessian, no matrix inverse. That is why AWQ quantizes a model faster than GPTQ and is less prone to overfitting its calibration set — it fits about $d_\text{in}$ numbers (one statistic per channel, one exponent per layer) rather than adjusting every weight.
 
+<details class="walk" id="walk-awq" data-walk="llmq/awq"><summary>AWQ: scale up the columns that see large activations</summary></details>
+
 ## Kernels: GEMM and GEMV
 
 AWQ checkpoints store INT4 weights with asymmetric zero-points per group of 128, packed into 32-bit words in an **interleaved nibble order** chosen so the dequantization can be done with a few bit operations ([Chapter 37](./37_other_formats.md)). AutoAWQ shipped two kernels: **GEMM**, for batched prefill and larger batches, and **GEMV**, faster at batch 1 and slower beyond it. Serving engines such as vLLM convert AWQ checkpoints to Marlin-family kernels (`awq_marlin`) when the GPU supports them ([Chapter 41](./41_quantized_kernels.md)).

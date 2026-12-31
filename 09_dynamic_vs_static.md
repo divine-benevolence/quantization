@@ -47,6 +47,8 @@ A dynamic per-token quantizer does three things before the matmul: read the acti
 
 **In a latency-critical CNN it is not.** A convolution's activation can be far larger than its weights: a 56 × 56 × 64 feature map has 200,704 values against 36,864 weights in a 3 × 3 × 64 × 64 kernel. A separate reduction pass reads the whole feature map an extra time — more bytes than the weights. On NPUs the problem is worse: fixed-function pipelines expect requantization multipliers known at compile time and have no way to compute a scale on the fly.
 
+<details class="walk" id="walk-dynamic" data-walk="calib/dynamic"><summary>Dynamic quantization: the scale is measured while the model runs</summary></details>
+
 ## Which runtimes support it
 
 | Runtime | Dynamic activation quantization | Granularity | Notes | Choose this when |
@@ -75,6 +77,8 @@ Real deployments mix the two:
 Dynamic per-token scaling fixes **variation across tokens**: a token with 50× larger activations (an attention-sink token, a rare input) gets its own scale and does not degrade the others. It fixes **distribution shift** between calibration and deployment for free. It is why FP8 W8A8 with dynamic activations "just works" on most LLMs.
 
 It cannot fix **variation across channels within a token**. LLM outlier channels appear in *every* token, so each token's maximum is set by the outlier channel, and the other channels in that same token are crushed. Per-token scaling leaves that problem exactly where it was; fixing it needs per-channel information, which an integer GEMM cannot use for activations — hence SmoothQuant, LLM.int8() and rotations ([Chapter 15](./15_outliers.md)).
+
+<details class="walk" id="walk-ema" data-walk="calib/ema"><summary>Min–max with a moving average: an activation range from calibration batches</summary></details>
 
 <div class="rung" data-r="3" data-t="The overhead and the SQNR cost, derived"></div>
 

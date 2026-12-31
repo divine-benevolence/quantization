@@ -62,6 +62,8 @@ The paper found these outlier features to be systematic — the same few hidden 
 
 **Why it is slow.** Every forward pass must find the outlier columns, gather them, run two matrix multiplications (one INT8, one FP16) and add the results. That irregular work, plus INT8 quantization of activations on the fly, makes it slower than plain FP16 inference in typical bitsandbytes use. LLM.int8() is a **memory** method: it halves weight memory with almost no quality loss, and pays for it in speed.
 
+<details class="walk" id="walk-oclip" data-walk="calib/oclip"><summary>Outlier decomposition: a dense small part and a sparse exact part</summary></details>
+
 ## bitsandbytes NF4 and double quantization
 
 NF4 (Dettmers et al., 2023, the QLoRA paper) is a 4-bit **non-uniform** format: 16 levels placed at quantiles of a standard normal distribution, normalized to [−1, 1], with an exact zero ([Chapter 16](./16_nonuniform_and_codebook.md)). Each block of 64 consecutive weights is divided by its absolute maximum, rounded to the nearest NF4 level, and stored as a 4-bit index plus the block's absmax.
@@ -74,9 +76,13 @@ so NF4 + double quantization costs about **4.127 bits per weight**. This is exac
 
 <div class="lab" data-lab="lloyd"><noscript>Interactive: where uniform, NF4 and Lloyd–Max levels go on a weight distribution, and the error each gives.</noscript></div>
 
+<details class="walk" id="walk-qlora" data-walk="kd/qlora"><summary>QLoRA: a 4-bit base with a float adapter</summary></details>
+
 ## HQQ: half-quadratic quantization
 
 HQQ (Badri and Shaji, 2023) keeps the uniform asymmetric grid but **optimizes the zero-point** (and optionally the scale) per group to minimize an $\ell_p$ error with $p < 1$, which tolerates a few large errors in exchange for many small ones — matching the heavy-tailed shape of weight errors. It solves the problem by half-quadratic splitting: alternate a closed-form shrinkage step on the error and a closed-form update of the zero-point. It needs no data and runs in seconds even for 70B models. The gain over RTN is modest at 4 bits and larger at 2–3 bits, where the error model matters more.
+
+<details class="walk" id="walk-hqq" data-walk="llmq/hqq"><summary>HQQ: a robust fit without calibration data</summary></details>
 
 ## optimum-quanto
 
@@ -102,6 +108,8 @@ Both compose with `torch.compile`, which fuses the dequantization into the surro
 | **HQQ** | 4.25–4.5 (2–8 supported) | slightly better than RTN at 4 bits, clearly at 2–3 | depends on backend kernel | seconds–minutes | Data-free low-bit, fast iteration |
 | **TorchAO int4/int8** | 4.25 / 8 | as RTN | fast (tinygemm, compiled) | seconds | PyTorch-native deployment |
 | *GPTQ / AWQ (next chapters)* | 4.125–4.25 | better than RTN, using calibration data | same kernels as INT4 | minutes–hours | The methods that must beat this table |
+
+<details class="walk" id="walk-autoround" data-walk="llmq/autoround"><summary>AutoRound: learn the rounding with the sign of the gradient</summary></details>
 
 <div class="rung" data-r="3" data-t="The baselines, measured on one layer"></div>
 

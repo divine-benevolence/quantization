@@ -82,6 +82,8 @@ which is zero only when every $h$ is 0 or 1. The exponent $\beta$ is **annealed*
 
 <div class="callout practice"><span class="ct">Asymmetric reconstruction: use quantized inputs</span><p>Reconstructing each layer against the float output of a float input ignores the error that earlier quantized layers already introduced. AdaRound's "asymmetric" variant feeds the layer the <em>quantized</em> network's input $\hat{X}$ and targets the float output: $\min \|WX - \hat{W}\hat{X}\|^2$. Each layer then partly corrects its predecessors' errors. Every serious implementation does this sequentially, layer by layer.</p></div>
 
+<details class="walk" id="walk-adaround" data-walk="ptq/adaround"><summary>AdaRound: learn which weights to round up</summary></details>
+
 ## AdaQuant
 
 | | |
@@ -97,6 +99,8 @@ which is zero only when every $h$ is 0 or 1. The exponent $\beta$ is **annealed*
 | **Known failure modes** | Free weight updates overfit small calibration sets more than AdaRound's binary choices |
 
 AdaQuant drops AdaRound's restriction: it optimizes the weights themselves (and the quantization step sizes) continuously against the layer's output, with a straight-through estimator through the rounding. It then solves an integer program to choose per-layer bit-widths under a budget, and re-tunes BatchNorm statistics. More freedom fits better and overfits more.
+
+<details class="walk" id="walk-adaquant" data-walk="ptq/adaquant"><summary>AdaQuant: let the weights move as well</summary></details>
 
 ## BRECQ: reconstruct blocks, not layers
 
@@ -130,6 +134,8 @@ Layer-wise reconstruction assumes the loss Hessian is block-diagonal **per layer
 
 When weights are reconstructed with activations already quantized, the weights fit the specific activation noise seen during calibration. QDrop randomly replaces quantized activations with their float values (element-wise, with probability 0.5) during reconstruction, so the weights are tuned for a neighbourhood of activation perturbations — a flatter optimum that generalizes to unseen inputs. It is the reconstruction analogue of dropout, and it matters most at very low activation bit-widths.
 
+<details class="walk" id="walk-brecq" data-walk="ptq/brecq"><summary>BRECQ and QDrop: judge a whole block, and train with half-quantized inputs</summary></details>
+
 ## The Optimal Brain Surgeon lineage
 
 The second family of reconstruction methods does not learn anything. It solves the reconstruction objective greedily, in closed form, using the Hessian of the layer objective.
@@ -150,6 +156,8 @@ $$\delta w = -\frac{w_q - v}{[H^{-1}]_{qq}}\; H^{-1}_{:,q}, \qquad \Delta\mathca
 | **QDrop** | rounding per block, randomized activations | gradient descent | as BRECQ | ~1k samples | Low-bit activations |
 | **OBQ** | each weight's value, greedy | closed-form OBS updates | $O(d^3)$ per row | ~1k samples | Small layers, maximal accuracy |
 | **GPTQ** | column-by-column, greedy | closed-form, Cholesky, lazy batches | minutes for a 7B LLM | ~128 sequences | LLMs and any large layer |
+
+<details class="walk" id="walk-obq" data-walk="ptq/obq"><summary>Optimal Brain Quantizer: fix the cheapest weight, repair the rest, repeat</summary></details>
 
 <div class="rung" data-r="3" data-t="AdaRound from scratch, and what it measures"></div>
 

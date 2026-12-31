@@ -75,11 +75,15 @@ For 4-bit KV caches, keys have outlier channels (like activations, [Chapter 31](
 
 Atom (Zhao et al., 2023) targets W4A4 on INT4 tensor cores. Its activation outliers sit in a few channels, so it **reorders channels** — offline, by permuting the rows of the next layer's weight and the columns of the previous layer's output — so that all the outlier channels land in one final group. That group is kept in INT8; every other group of 128 channels is INT4 with its own per-token scale. Group scales along K are handled by accumulating each group's partial sum separately inside the kernel. Rung 3 measures what the reordering buys.
 
+<details class="walk" id="walk-rptq" data-walk="llmq/rptq"><summary>RPTQ: sort the channels, then share scales</summary></details>
+
 ## ZeroQuant: v1, v2 and FP
 
 - **ZeroQuant** (Yao et al., 2022): group-wise weight quantization, **token-wise** (per-token dynamic) activation quantization — then novel for transformers — and **layer-by-layer knowledge distillation** to fine-tune each quantized layer against its float version, with fused kernels.
 - **ZeroQuant-V2** (Yao et al., 2023): a systematic study of where PTQ fails in LLMs, and **Low-Rank Compensation** (LoRC): approximate the weight quantization error $E = W - \widehat W$ by a low-rank $U_r S_r V_r^\top$ and add it back at inference.
 - **ZeroQuant-FP** (Wu et al., 2023): FP8 activations with FP4 weights, and scale constraints (powers of two) so the FP4 → FP8 weight conversion is a cheap exponent shift — the same "make dequantization cheap" move in floating point.
+
+<details class="walk" id="walk-zeroq" data-walk="llmq/zeroq"><summary>ZeroQuant: many small scales, chosen on the fly</summary></details>
 
 ## OmniQuant: learning the clipping and the transformation
 
@@ -89,6 +93,8 @@ OmniQuant (Shao et al., 2023) makes two quantities learnable and trains them blo
 - **Learnable Equivalent Transformation (LET):** per-channel **scales and shifts** on activations, folded into adjacent weights and biases as in SmoothQuant — but learned by gradient descent rather than set by a formula, and applied inside attention as well.
 
 Only these few parameters train, with the weights frozen, so OmniQuant fits on one GPU for large models and covers W4A16, W3A16, W4A4 and W6A6 in one framework. It is the bridge between formula-based PTQ (SmoothQuant, AWQ) and rotation (Chapter 27), which replaces the diagonal transform with a dense one.
+
+<details class="walk" id="walk-omni" data-walk="llmq/omni"><summary>OmniQuant: learn the smoothing and the clip</summary></details>
 
 ## The common theme
 

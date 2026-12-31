@@ -163,6 +163,8 @@ The product $a \cdot M_0^{\text{int}}$ fits in 64 bits; taking its rounded high 
 
 <div class="callout check"><span class="ct">Numerical check</span>$M = 0.0072$. $\log_2 0.0072 = -7.12$, so $M = 0.9216 \times 2^{-7}$: $M_0 = 0.9216$, $n = 7$. $M_0^{\text{int}} = \lfloor 0.9216 \times 2^{31} \rceil = 1{,}979{,}120{,}930$ (0x75F6FD22). Reconstructing: $1979120930 / 2^{31} \times 2^{-7} = 0.0072000000000116$, a relative error of $1.6 \times 10^{-12}$. For $a = 12{,}345$: $a \cdot M = 88.884$; the fixed-point path gives 89, the same as rounding the exact product.</div>
 
+<details class="walk" id="walk-intconv" data-walk="calib/intconv"><summary>PTQ end to end: one convolution executed with integers only</summary></details>
+
 ### Power-of-two shift only
 
 If $M$ is constrained to $2^{-n}$, requantization is a single arithmetic shift — the cheapest possible datapath, used by some NPUs and FPGA flows. The catch is that $M$ is a ratio of three scales; it is a power of two only if the scales were *trained* to make it one (TQT, [Chapter 12](./12_qat_foundations.md)), or if you accept rounding $M$ to the nearest power of two, an error of up to $\sqrt{2}$ — up to 41% — in every output.

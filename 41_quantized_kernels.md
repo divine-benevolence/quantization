@@ -68,6 +68,8 @@ Every path moves data through the same hierarchy; what changes is where the bits
 
 The accumulator matters. An INT8 product is at most 127² ≈ 2<sup>14</sup>, so a 4,096-long dot product needs up to 2<sup>26</sup>: int32 is safe, int16 is not — in the code below, an int16 accumulator would overflow on 64% of the outputs of an ordinary layer ([Chapter 1](./01_hardware_and_the_qdq_contract.md)).
 
+<details class="walk" id="walk-intconv" data-walk="calib/intconv"><summary>PTQ end to end: one convolution executed with integers only</summary></details>
+
 ## Where the scales go: the epilogue, or the loop
 
 With per-token activation scales s<sub>x,m</sub> and per-output-channel weight scales s<sub>w,n</sub>, the scales factor out of the sum:
@@ -77,6 +79,10 @@ $$y_{mn} = \sum_k (s_{x,m} q^x_{mk})(s_{w,n} q^w_{nk}) = s_{x,m}\, s_{w,n} \unde
 So the tensor core runs pure integer math and the scales cost **one multiply per output** in the epilogue — this is why W8A8 uses exactly these granularities ([Chapter 4](./04_granularity.md)). A scale that varies **along K** — a weight group of 128 inputs — does not factor out: each group's partial sum must be rescaled and added inside the K loop. For W4A8 with g128 that is K/128 rescale-and-adds per output: few in count (0.78% of the MACs) but in the hot loop and in FP32, which is why QServe restructures W4A8 with progressive quantization ([Chapter 28](./28_w4a8_and_fullstack.md)).
 
 **Blackwell moves block scales into the tensor core.** Its block-scaled MMA instructions take FP8/FP6/FP4 operands together with their per-block scale factors — E8M0 per 32 elements for MX formats, E4M3 per 16 for NVFP4 — and apply them inside the accumulation, so microscaled formats pay nothing for scales along K ([Chapter 29](./29_fp8_and_fp4.md)).
+
+<details class="walk" id="walk-bitserial" data-walk="qat/bitserial"><summary>Bit-serial arithmetic: one bit-plane at a time</summary></details>
+
+<details class="walk" id="walk-pack" data-walk="qat/pack"><summary>Packing odd widths: 3-bit or 6-bit codes into bytes</summary></details>
 
 ## FP8 accumulators are not quite FP32
 

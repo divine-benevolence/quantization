@@ -116,6 +116,16 @@ NVIDIA's evaluation (Wu et al., 2020) found that its full 8-bit workflow — cal
 <div class="algo-foot">The rungs are ordered by cost, not by how much they help. A rung that fixes the wrong cause does nothing — measure first.</div>
 </figure>
 
+<details class="walk" id="walk-minmax" data-walk="calib/minmax"><summary>Min–max, per tensor: a conv weight from float32 to int8</summary></details>
+
+<details class="walk" id="walk-bnfold" data-walk="net/bnfold"><summary>BatchNorm folding: the normalisation disappears into the weights</summary></details>
+
+<details class="walk" id="walk-cle" data-walk="ptq/cle"><summary>Cross-layer equalization: move range from one layer to the next</summary></details>
+
+<details class="walk" id="walk-bc" data-walk="ptq/bc"><summary>Bias correction: remove the average shift that rounding leaves</summary></details>
+
+<details class="walk" id="walk-adaround" data-walk="ptq/adaround"><summary>AdaRound: learn which weights to round up</summary></details>
+
 <div class="rung" data-r="3" data-t="The ladder, measured"></div>
 
 ## Climbing the ladder on a real network

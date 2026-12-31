@@ -58,6 +58,8 @@ Memory holds 4-bit weights, BF16 adapters and their optimizer states, and the ac
 
 A subtle consequence, measured in rung 3: because the base is quantized, the best adapter does **two** jobs — learning the task and undoing the largest directions of the base's quantization error. With a fixed rank, those jobs share the budget.
 
+<details class="walk" id="walk-qlora" data-walk="kd/qlora"><summary>QLoRA: a 4-bit base with a float adapter</summary></details>
+
 ## LoftQ: initialize to undo the quantization
 
 QLoRA starts from $B = 0$, so training begins at the quantized model, not the original. LoftQ (Li et al., 2023) chooses the quantized base $Q$ and the adapter's initial $A_0, B_0$ **jointly** so that $Q + B_0 A_0 \approx W$, by alternating:
@@ -65,6 +67,8 @@ QLoRA starts from $B = 0$, so training begins at the quantized model, not the or
 $$Q_t = \operatorname{quant}(W - B_{t-1}A_{t-1}), \qquad B_t A_t = \operatorname{SVD}_r(W - Q_t).$$
 
 Fine-tuning then starts from a much better approximation of the original model. The gain is largest where quantization error is largest — at 2–3 bits, where QLoRA can fail to recover at all.
+
+<details class="walk" id="walk-loftq" data-walk="kd/loftq"><summary>LoftQ and PiSSA: start the adapter with something useful</summary></details>
 
 ## QA-LoRA: adapters that merge exactly
 
@@ -82,6 +86,8 @@ EfficientQAT (Chen et al., 2024) trains the quantized model itself, in two stage
 2. **E2E-QP:** freeze the quantized weights and train only the **step sizes** end to end on the task loss — a tiny number of parameters, so memory stays close to inference.
 
 The output is a plain uniform-quantized model (GPTQ/AutoRound-compatible formats), with no adapter to merge. The authors reported a 2-bit Llama-2-70B trained on a single A100-80GB in about 41 hours, within 3 points of full-precision accuracy.
+
+<details class="walk" id="walk-llmqat" data-walk="qat/llmqat"><summary>QAT for language models: block by block, then the steps alone</summary></details>
 
 ## BitDelta
 

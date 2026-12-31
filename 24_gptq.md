@@ -89,6 +89,8 @@ $$H^{-1} = U^\top U \;\Rightarrow\; \big[H^{-1}_{(q)}\big]_{q,\,q:} = U_{qq}\, U
 
 One numerically stable Cholesky decomposition, computed once, replaces all the eliminations. The update becomes $\delta w_{q:} = -\big((w_q - \operatorname{quant}(w_q))/U_{qq}\big)\, U_{q,\,q:}$.
 
+<details class="walk" id="walk-obq" data-walk="ptq/obq"><summary>Optimal Brain Quantizer: fix the cheapest weight, repair the rest, repeat</summary></details>
+
 ## The algorithm
 
 <figure class="algo" data-intro="GPTQ for one linear layer. Step through the lines: preparation of H, the Cholesky factor, then column-by-column quantization with lazy block updates.">
@@ -110,6 +112,8 @@ One numerically stable Cholesky decomposition, computed once, replaces all the e
 </ol><div class="algo-note"><span class="an-k">This step</span><span class="an-t">GPTQ for one linear layer. Step through the lines: preparation of H, the Cholesky factor, then column-by-column quantization with lazy block updates.</span></div></div>
 <div class="algo-foot">Layers are processed in order through the model; each layer's calibration inputs come from the already-quantized layers before it ("true sequential").</div>
 </figure>
+
+<details class="walk" id="walk-gptq" data-walk="llmq/gptq"><summary>GPTQ: round one column, let the others absorb the error</summary></details>
 
 ## The knobs
 
@@ -333,6 +337,10 @@ llm-compressor composes GPTQ with other modifiers in one recipe — SmoothQuant 
 - **Pruning.** SparseGPT (Frantar & Alistarh, 2023) applies the same machinery to pruning, and joint sparsity + quantization uses one pass for both.
 
 <div class="callout frontier"><span class="ct">Open question</span>GPTQ's quality depends on its calibration set, yet there is no principled way to choose one: published practice ranges from random web text to task data, and the optimal amount and mixture for a general-purpose chat model is unsettled. The mechanism measured above — error pushed into unexcited directions — suggests that coverage matters more than size, but how to measure coverage for an LLM is open.</div>
+
+<details class="walk" id="walk-gptaq" data-walk="llmq/gptaq"><summary>GPTAQ: aim at the output of the original model</summary></details>
+
+<details class="walk" id="walk-sparsegpt" data-walk="prune/sparsegpt"><summary>SparseGPT: prune a column and repair the rest</summary></details>
 
 <div class="rung-end"></div>
 
