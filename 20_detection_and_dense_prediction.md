@@ -117,7 +117,7 @@ Errors in both dimensions roughly add: $\mathrm{IoU} \approx 1 - 2\delta_x/w - 2
 
 The first snippet builds a synthetic detection set (400 images, 1–8 objects of 8–320 pixels, a "float detector" that finds 90% of objects with size-relative noise, plus low-scoring false positives) and computes COCO-style 101-point AP at IoU 0.50, 0.75 and averaged over 0.50:0.95, overall and by object size. It then quantizes the head's outputs in five ways.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>COCO-style AP under quantized box and score outputs (70 lines)</summary>
 
 ```python
@@ -212,7 +212,7 @@ INT8 boxes+scores in one tensor     0.000  0.000  0.000     0.000     0.000
 
 The second snippet builds a 256 × 256, 6-class logit map from smooth random fields plus pixel noise, with some confident regions that widen the logit range, quantizes the logits per tensor, and compares the argmax with the float one.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Where segmentation errors land (23 lines)</summary>
 
 ```python

@@ -122,7 +122,7 @@ NVIDIA's evaluation (Wu et al., 2020) found that its full 8-bit workflow — cal
 
 The code builds a small "ConvNet" in 1×1-convolution form — three BatchNorm-folded layers with uneven channel gains, ReLUs and a 10-class head — and climbs the ladder at W8A8 and W4A8. It reports the SQNR of the logits and the fraction of test images whose top-1 class agrees with the float model. It then varies the calibration set's size and gets the preprocessing wrong on purpose.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>The escalation ladder, from scratch (71 lines)</summary>
 
 ```python

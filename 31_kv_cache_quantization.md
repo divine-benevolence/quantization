@@ -93,7 +93,7 @@ Serving systems store the KV cache in fixed-size **pages** (vLLM's default block
 
 The code computes KV bytes per token for three models, then builds one attention head with 4096 tokens: pre-RoPE keys with four fixed outlier channels at 10×, RoPE applied, and values whose magnitude varies by token. It measures attention-**score** SQNR for key quantization (per-token, per-channel after RoPE, per-channel before RoPE) and attention-**output** SQNR for value quantization, then a KIVI-style INT2 cache on a local head with 0, 32 and 128 recent tokens in full precision, and FP8 against INT8. Finally, a needle-retrieval test at 1k, 4k and 16k tokens.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>KV quantization: granularity, RoPE, the recent window, retrieval (62 lines)</summary>
 
 ```python

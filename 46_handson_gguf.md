@@ -43,7 +43,7 @@ A GGUF file is the suitcase. The **importance matrix** is the list: it records w
 
 ## Convert, calibrate, quantize
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Conversion, importance matrix and a ladder of types</summary>
 
 ```bash
@@ -66,7 +66,7 @@ Use calibration text unlike the evaluation text (a mix of prose, code and chat t
 
 `llama-perplexity` can store the base model's full logits once (`--kl-divergence-base`) and then, for each quantized file, report perplexity, the KL divergence from the base distribution, and how often the top token agrees ("Same top p") — the metrics of [Chapter 48](./48_evaluating_quantized_models.md).
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Perplexity, KL divergence, speed — and a table</summary>
 
 ```bash
@@ -95,7 +95,7 @@ for r in sorted(rows, key=lambda r: -r[1]): print("%-34s %6.2f GiB  PPL %8.4f  K
 
 The last step closes the loop with [Chapter 35](./35_gguf_part1.md): open the file with gguf-py, take the first block of a Q4_0 tensor as raw bytes, decode it with the chapter's twenty-line NumPy dequantizer, and check it against gguf-py's own decoder.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>One Q4_0 block, decoded by hand</summary>
 
 ```python
@@ -128,7 +128,7 @@ The code retrains Chapter 45's character-level language model — with a 16-char
 4. **Evaluate from the bytes**: parse each file, dequantize each tensor out of it, run the model, and report perplexity, KL divergence from the F16 file's model and top-token agreement on held-out text.
 5. **Read one block by hand** and check it against the loader.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track B: convert, imatrix, quantize, evaluate, read back (187 lines)</summary>
 
 ```python

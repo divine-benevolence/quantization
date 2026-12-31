@@ -107,7 +107,7 @@ The rotation family defines the state of the art at W4A4 because it is the only 
 
 The code builds a 1024 × 1024 layer with 12 outlier activation channels at 40× and four massive tokens at 8×. It verifies the invariance and RMSNorm's commutation with a randomized Hadamard rotation, measures incoherence (per-token max/rms), and compares W8A8, W4A8, W4A4 and W4A4 + GPTQ with no transform, SmoothQuant, a dense random orthogonal matrix and a randomized Hadamard. It then measures how much 20 random rotations differ and learns one with Cayley SGD.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Hadamard, random and learned rotations at W4A4 (61 lines)</summary>
 
 ```python

@@ -157,7 +157,7 @@ $$\delta w = -\frac{w_q - v}{[H^{-1}]_{qq}}\; H^{-1}_{:,q}, \qquad \Delta\mathca
 
 The code below implements AdaRound exactly as described — fixed per-channel scale, rectified sigmoid, warm-up without the regularizer, $\beta$ annealed from 20 to 2, Adam — on a 32 × 64 layer with correlated, unequal-variance inputs, and compares it with round-to-nearest in both weight space and output space.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>AdaRound from scratch in NumPy (39 lines)</summary>
 
 ```python

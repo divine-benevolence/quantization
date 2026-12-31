@@ -87,7 +87,7 @@ The spatial dimension **helps** Hessian-based methods: one 224 × 224 image at a
 
 The code checks the claims: im2col reproduces a direct 3 × 3 convolution; 8 images give 2048 patches for a 576 × 576 Hessian; GPTQ against RTN on an unfolded 3 × 3 conv at INT4/INT3 with several group sizes; GPTQ on depthwise 3 × 3 filters; and SmoothQuant on channel-consistent versus spatial activation outliers.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Convolution as GEMM, GPTQ on convs, SmoothQuant on spatial outliers (57 lines)</summary>
 
 ```python

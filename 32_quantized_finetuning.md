@@ -105,7 +105,7 @@ The standard deployment path for a QLoRA fine-tune is: dequantize the NF4 base t
 
 The code builds a 512 × 512 pretrained weight and a "full fine-tuning" target $W_\text{ft} = W + \Delta W$, where $\Delta W$ is mostly rank-8 plus a little dense signal — 1.5% of $W$'s norm, while NF4's error is 10%. LoRA is taken at convergence in closed form: with isotropic inputs, the best rank-$r$ adapter on a frozen base $B$ is the rank-$r$ SVD of $W_\text{ft} - B$. Two metrics: the **task update recovered** — the projection of the model's change onto $\Delta W$ — and the weight error to full fine-tuning. It compares LoRA on BF16 and NF4 bases, LoftQ, the merge trap, QA-LoRA's exact merge and BitDelta.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>QLoRA, LoftQ, the merge trap, QA-LoRA and BitDelta (59 lines)</summary>
 
 ```python

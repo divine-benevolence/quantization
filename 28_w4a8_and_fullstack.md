@@ -109,7 +109,7 @@ The quantizers themselves are ordinary — round-to-nearest with a scale. The en
 
 The code builds a 1024 × 1024 layer with heavy-tailed weights and 20 outlier activation channels at 25×. **A** implements QServe's two-level weight quantization with and without the protective range, simulating INT8 wrap-around, and runs the W4A8 GEMM as a single INT8 product with both scales in the epilogue. **B** compares W4A4 per-token, W4A4 with groups of 128, and Atom's reordering. **C** tries ZeroQuant-V2's low-rank compensation against simply using groups.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>QServe, Atom and LoRC from scratch (56 lines)</summary>
 
 ```python

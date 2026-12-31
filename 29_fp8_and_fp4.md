@@ -100,7 +100,7 @@ Blackwell's fifth-generation tensor cores take FP4 elements and their block scal
 
 The code implements round-to-nearest for any minifloat (with subnormals and saturation), then: **A** compares INT8 and E4M3 on activations with 60× outlier channels, and E4M3 vs E5M2 on gradients spanning 12 decades; **B** compares INT4 g32, MXFP4, NVFP4 and INT4 g16 on three distributions, measures MXFP4's scale-rounding clip, and shows NVFP4 with and without its per-tensor scale on tiny-valued weights; **C** simulates delayed scaling with a drifting, spiky amax.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>A minifloat rounder, FP8 recipes and FP4 block formats (54 lines)</summary>
 
 ```python

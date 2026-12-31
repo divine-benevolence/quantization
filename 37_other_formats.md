@@ -126,7 +126,7 @@ The table makes one point unavoidable: **"channel-wise vs block-wise" is not an 
 
 The code quantizes one layer to INT4 with groups of 64 and act-order, packs it as a GPTQ checkpoint (`qweight`, `qzeros` stored minus one, `scales`, `g_idx`) and as an AWQ `qweight`, writes the GPTQ tensors into a safetensors file from scratch and loads them back, unpacks both layouts, and then makes the two classic loader mistakes on purpose.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>safetensors, GPTQ and AWQ layouts from scratch (61 lines)</summary>
 
 ```python

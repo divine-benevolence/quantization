@@ -99,7 +99,7 @@ Vision CNNs have large activations too, but they behave differently: they are **
 
 The simulation places four outlier channels at $\pm M$ in every one of 512 tokens of width 4096, quantizes each token with its own (dynamic) scale, and measures the ordinary channels against the formulas above.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Outlier-induced SQNR loss: theory vs simulation (17 lines)</summary>
 
 ```python

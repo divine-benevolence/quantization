@@ -50,7 +50,7 @@ Each path invites three claims, and each claim needs its own evidence:
 
 Export the FP32 model, quantize it with ONNX Runtime ([Chapter 39](./39_deployment_toolchains.md)), then **ask the runtime what it built**: with `optimized_model_filepath` set, ORT writes the graph after its fusion passes — QDQ patterns it could fuse appear as `QLinearConv`, `QLinearAdd` and friends; anything left as `DequantizeLinear → Conv → QuantizeLinear` runs in float. The profiling trace then lists every kernel that executed.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Export, quantize, and prove it on ONNX Runtime</summary>
 
 ```python
@@ -93,7 +93,7 @@ print(f"latency FP32 {latency('mnv2.onnx'):.2f} ms, INT8 {latency('mnv2.qdq.onnx
 
 ## Path B: Model Optimizer and TensorRT
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>ModelOpt INT8, a TensorRT build, and the layer report</summary>
 
 ```python
@@ -115,7 +115,7 @@ print(f"{len(layers)} engine layers; without any INT8 tensor: {not_int8[:10]}")
 
 ## Path C: PT2E and ExecuTorch
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>PT2E with the XNNPACK Quantizer, lowered to ExecuTorch</summary>
 
 ```python
@@ -154,7 +154,7 @@ A fake-quant simulation is a promise about what the integer runtime will do. The
 
 Then it feeds each integer op the simulation's own input codes and compares output codes, and finally runs both networks end to end.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track B: an integer-only runtime against the Q/DQ simulation (232 lines)</summary>
 
 ```python

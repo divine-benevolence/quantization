@@ -103,7 +103,7 @@ AWQ checkpoints store INT4 weights with asymmetric zero-points per group of 128,
 
 The code builds a layer with 1024 inputs, 1% of which carry activations 12× larger than the rest, and correlated inputs as in Chapter 24. It reproduces the observation (keeping 1% of channels in FP16, chosen three ways), runs AWQ's scale search and clipping search, compares with GPTQ, and then calibrates both on data that never excites half of the input directions.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>AWQ from scratch, against RTN and GPTQ (71 lines)</summary>
 
 ```python

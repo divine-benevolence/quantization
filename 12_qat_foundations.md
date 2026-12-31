@@ -119,7 +119,7 @@ PyTorch's fused QAT modules (`ConvBnReLU2d` in `torch.ao.nn.intrinsic.qat`) impl
 
 The experiment below quantizes a two-layer MLP student, initialized from its float teacher, and trains it to match the teacher's outputs (a distillation-style target, so no labels are needed). It compares round-to-nearest PTQ with QAT using the STE alone and the STE plus LSQ-learned per-row scales, all with SGD at a small learning rate — and then repeats both QAT variants at a learning rate ten times larger.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>STE and LSQ quantization-aware training from scratch (63 lines)</summary>
 
 ```python

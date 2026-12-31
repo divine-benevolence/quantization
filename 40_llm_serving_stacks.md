@@ -165,7 +165,7 @@ $$t(B) = \max\!\left(\frac{W}{\text{BW}},\; \frac{2PB}{\eta F}\right) + \frac{B\
 
 The weight term stops being the bottleneck at B* = b<sub>w</sub>·η·F/(16·BW) — the M* = R·b<sub>w</sub>/16 of [Chapter 22](./22_why_llms_differ.md), with R = F/BW. On an H100, W4A16 (b<sub>w</sub> = 4.25, η = 0.85, BF16 ridge 295) turns compute-bound at B* ≈ 67; FP8 W8A8 (8 bits, FP8 ridge 591) only at B* ≈ 295. And the KV term is not small: 42 sequences of 4,096 FP8 tokens read 28 GB per step against 41 GB of W4A16 weights — which is why an FP8 KV cache speeds up decoding as well as doubling capacity.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>A capacity and throughput planner (44 lines)</summary>
 
 ```python
@@ -258,7 +258,7 @@ These are roofline upper bounds for decode alone — no prefill, scheduling, att
 
 ## Recipes
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Produce a checkpoint with llm-compressor</summary>
 
 ```python
@@ -277,7 +277,7 @@ oneshot(model="meta-llama/Llama-3.1-8B-Instruct",                    # FP8_DYNAM
 
 </details>
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Serve it: vLLM, SGLang, TensorRT-LLM, llama.cpp, Ollama</summary>
 
 ```bash

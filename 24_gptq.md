@@ -160,7 +160,7 @@ Column $j$'s final value is its original value minus the sum of the updates from
 
 The code implements GPTQ exactly as in the algorithm plate — Cholesky of $H^{-1}$, lazy blocks, groups, act-order, dampening, the dead-feature rule — and verifies it against the textbook OBS loop with explicit Gaussian elimination. The layer has 512 inputs driven by 64 latent factors with decaying strengths (as real activation spectra decay), a noise floor and eight high-variance features. Calibration uses 2048 tokens; SQNR is measured on 4096 held-out tokens.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>GPTQ, verified, with its knobs and failure modes (80 lines)</summary>
 
 ```python

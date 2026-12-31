@@ -66,7 +66,7 @@ For classifiers, report top-1 and top-1 **agreement** with the float model. For 
 - **Memory** = weights + KV cache + activations + runtime overhead, where KV = 2·L·n<sub>kv</sub>·d<sub>h</sub>·(b<sub>kv</sub>/8)·context·batch ([Chapter 40](./40_llm_serving_stacks.md)).
 - **Energy per token** = average power × time / tokens generated, measured at the wall or with NVML on the same workload.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track A: tasks, serving metrics and energy for a quantized checkpoint</summary>
 
 ```bash
@@ -102,7 +102,7 @@ print("difference", x.mean() - y.mean(), "paired 95% CI", np.percentile(x[boot].
 
 The code retrains Chapter 45's character-level language model (without the injected outliers) and measures three things. First, a bit-width sweep of round-to-nearest weights from 8 down to 3 bits, reporting perplexity, mean KL to the float model, top-token flips, and at how many positions each token's loss went up or down. Second, a 500-item "benchmark" (next-character accuracy at 500 random positions) comparing the float and 3-bit models with unpaired and paired bootstrap intervals and McNemar's exact test. Third, latency and memory for real model configurations from the roofline formulas of Chapters 22 and 40.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Perplexity vs KL, paired statistics, latency and memory (98 lines)</summary>
 
 ```python

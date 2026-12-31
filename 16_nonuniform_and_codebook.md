@@ -160,7 +160,7 @@ which for a Gaussian is $\frac{\sqrt{3}\,\pi}{2}\,\sigma^2\, 2^{-2R}$ — a gap 
 
 The code below measures each grid on Gaussian data, and vector quantization at a fixed 1 bit per dimension in 1, 2, 4 and 8 dimensions.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Uniform, NF, Lloyd–Max and vector quantizers against the rate–distortion bound (43 lines)</summary>
 
 ```python

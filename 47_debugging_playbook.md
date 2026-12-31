@@ -91,7 +91,7 @@ Two measurements carry most of the weight. **Local SQNR** quantizes one layer at
 
 ## The harness in PyTorch
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Local and cumulative SQNR, round trips, clip rates, histograms, bisection, cross-runtime comparison</summary>
 
 ```python
@@ -150,7 +150,7 @@ def onnx_intermediates(path, feed, ops=("Conv", "Gemm", "MatMul", "Add")):   # e
 
 The code retrains Chapter 42's MobileNetV2 miniature and builds a correct W8A8 version (per-channel weights, min–max activations). Then it introduces, one at a time, two bugs that both send accuracy to chance — a zero-point sign error in the activations of one layer and int8 weight codes read back as uint8 in another — a calibration set from a much dimmer camera, a bright glint in one image in ten, and W4A4 everywhere. For each, it shows the symptom and runs the diagnostic that identifies the cause.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>The bug zoo and the harness (226 lines)</summary>
 
 ```python

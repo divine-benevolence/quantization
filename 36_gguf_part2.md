@@ -132,7 +132,7 @@ The "more-bits" layers are chosen by `use_more_bits(i, n)`: the first eighth of 
 
 The first snippet implements Q4_K: the exact decoder (`get_scale_min_k4` and the nibble layout), a quantizer with ggml's weighted scale-and-min search per sub-block, and the 6-bit packing. It then quantizes a 1024-input layer with 16 loud input channels with and without an importance matrix computed from calibration activations.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Q4_K from scratch, with and without an importance matrix (61 lines)</summary>
 
 ```python
@@ -214,7 +214,7 @@ Q4_K on a layer with 16 loud input channels: output SQNR without imatrix 22.86 d
 
 The second snippet implements the mix rules above for Llama-3.1-8B (32 layers, hidden 4096, 8 KV heads, FFN 14336, vocabulary 128256) and adds up every tensor's bytes.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Per-tensor types and file sizes for every K-quant mix (48 lines)</summary>
 
 ```python

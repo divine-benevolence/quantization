@@ -61,7 +61,7 @@ Everything below uses plain PyTorch: no `torch.ao`, no TorchAO, no vendor toolki
 
 **Calibrate, quantize, measure.** The calibrators are the four of [Chapter 6](./06_calibration.md), written for NumPy arrays (the same functions run in Track B). Weights get symmetric INT8 with one scale per tensor or per output channel; activations get asymmetric UINT8 through a pre-hook that fake-quantizes each layer's input.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track A: the complete script</summary>
 
 ```python
@@ -145,7 +145,7 @@ for name, ctor in (("resnet18", tv.models.resnet18), ("mobilenet_v2", tv.models.
 
 The code trains a MobileNetV2 in miniature — a 3 × 3 stem, a depthwise-separable block, and an inverted residual (expand 24 → 64, depthwise, linear projection back to 24, skip connection), all with ReLU6 — on eight procedurally drawn shapes under heavy noise. It then follows the seven steps exactly: fold, record, calibrate with four estimators, quantize per tensor and per channel, measure top-1 and logit SQNR, and sweep sensitivity one layer at a time. Finally it reproduces MobileNetV2's failure from its real cause.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Track B: train, fold, calibrate, quantize, measure (198 lines)</summary>
 
 ```python

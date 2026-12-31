@@ -124,7 +124,7 @@ Q4_0: $4 + 16/32 = 4.5$. Q4_1: $4 + 32/32 = 5$. Q5_0: $5 + 16/32 = 5.5$. Q8_0: $
 
 The snippet implements Q4_0 exactly as `quantize_row_q4_0_ref` and `dequantize_row_q4_0` do, checks the decoder on a hand-built block whose answer is known, quantizes a real block, then writes a complete GGUF v3 file — header, four metadata keys, one Q4_0 tensor, alignment padding — and reads it back with a from-scratch parser.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Q4_0 and a GGUF file, byte by byte (64 lines)</summary>
 
 ```python

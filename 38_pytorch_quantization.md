@@ -173,7 +173,7 @@ quantize_(model, QATConfig(base, step="convert"))                      # real qu
 
 The code reimplements `_calculate_qparams` and `fake_quantize_per_tensor_affine` exactly as PyTorch defines them, then runs the observer types over 64 batches of post-ReLU activations — two of which contain rare values of 40 — with and without `reduce_range`, and compares per-tensor and per-channel symmetric weights.
 
-<details class="code-fold">
+<details class="code-fold" markdown="1">
 <summary>Observers and qparams in NumPy (48 lines)</summary>
 
 ```python
